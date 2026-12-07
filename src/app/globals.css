@@ -208,3 +208,30 @@
   .top-import svg{display:none}
   .library-row-number{display:none}
 }
+
+/* Minimal stage console: logo, controls and the upcoming queue. */
+.main-content.console-content{min-height:100vh;max-width:1450px;padding:clamp(18px,4vw,44px) clamp(14px,4vw,52px) 32px;display:flex;align-items:center}
+.console-content .player-layout{width:100%;max-width:1320px;margin:0 auto;grid-template-columns:minmax(0,1fr) 310px;gap:18px;align-items:stretch}
+.console-logo{min-height:174px;display:flex;align-items:center;justify-content:center;gap:15px;padding:24px 12px 26px}
+.console-logo-mark{width:66px;height:66px;flex:0 0 66px;display:grid;place-items:center;border-radius:19px;background:var(--lime);color:var(--green)}
+.console-logo-wordmark{color:var(--green);font:800 clamp(29px,3.5vw,40px)/1 Manrope,sans-serif;letter-spacing:-2px}
+.console-logo-wordmark>span{color:#6a9a36}
+.player-console>.player-card{padding-top:13px}
+.player-console .transport-side{display:flex;align-items:center;gap:6px}
+.player-console .transport-side .subtle-icon-button{width:30px;height:30px}
+.queue-panel-footer{justify-content:flex-end}
+.queue-panel-footer button{display:inline-flex;align-items:center;gap:6px}
+@media(max-width:900px){
+  .main-content.console-content{min-height:100vh;padding:20px 18px 28px;align-items:flex-start}
+  .console-content .player-layout{grid-template-columns:minmax(0,1fr);gap:13px}
+  .console-logo{min-height:145px}
+}
+@media(max-width:700px){
+  .main-content.console-content{padding:14px 12px 22px}
+  .console-logo{min-height:126px;gap:12px;padding:17px 8px 20px}
+  .console-logo-mark{width:54px;height:54px;flex-basis:54px;border-radius:15px}
+  .console-logo-mark svg{width:28px;height:28px}
+  .console-logo-wordmark{font-size:31px}
+  .player-console>.player-card{padding:12px 14px 14px}
+  .queue-panel{margin-top:0}
+}

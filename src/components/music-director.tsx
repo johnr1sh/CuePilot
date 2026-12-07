@@ -10,16 +10,13 @@ import {
   FolderOpen,
   Library,
   ListMusic,
-  Music2,
   Pause,
   Play,
   Plus,
-  Radio,
   Repeat2,
   Search,
   SkipBack,
   SkipForward,
-  SlidersHorizontal,
   Square,
   Timer,
   Volume2,
@@ -741,44 +738,14 @@ export default function MusicDirector() {
 
   return (
     <div className="app-frame">
-      <header className="topbar">
-        <a className="brand" href="#console" aria-label="CuePilot home">
-          <span className="brand-mark"><AudioWaveform size={21} strokeWidth={2.4} /></span>
-          <span className="brand-name">cuepilot<span>.</span><small>MUSICAL DIRECTOR CONSOLE</small></span>
-        </a>
-        <div className="topbar-center"><span className="status-dot" /> LOCAL SESSION <span className="topbar-divider" /> {tracks.length} TRACK{tracks.length === 1 ? '' : 'S'}</div>
-        <div className="topbar-actions">
-          <button className="button button-outline top-import" type="button" onClick={() => audioInputRef.current?.click()}><Plus size={16} /> Add tracks</button>
-          <button className="avatar-button" type="button" title="Musical director workspace" aria-label="Musical director workspace">MD</button>
-        </div>
-      </header>
       <main className="main-content console-content" id="console">
           <section className="player-layout" aria-label="Music player and queue">
             <div className="player-column">
               <div className="player-console">
               <div className="player-card">
-              <div className="player-card-top">
-                <div className="section-kicker"><span className="live-pulse" /> NOW PLAYING</div>
-                <div className="player-top-right"><span className="quality-chip"><Waves size={13} /> LOCAL AUDIO</span><button className="subtle-icon-button" type="button" title="Repeat current track" onClick={() => setLoopTrack((value) => !value)} aria-pressed={loopTrack}><Repeat2 size={17} className={loopTrack ? 'icon-selected' : ''} /></button></div>
-              </div>
-              <div className="now-playing-main">
-                <div className={`record-art ${isPlaying ? 'record-spinning' : ''}`}>
-                  <div className="record-grooves"><div className="record-center"><Music2 size={24} /></div></div>
-                  <div className="record-label">CP<span>•</span></div>
-                </div>
-                <div className="track-info">
-                  {currentTrack ? <>
-                    <div className="track-overline">SELECTED TRACK</div>
-                    <h2 title={currentTrack.name}>{currentTrack.name}</h2>
-                    <p>{currentTrack.artist} <span className="track-dot">·</span> {currentTrack.fileName}</p>
-                    <div className="track-tags"><span><BadgeCheck size={12} /> In your library</span><span>{formatFileSize(currentTrack.size)}</span></div>
-                  </> : <>
-                    <div className="track-overline">YOUR NEXT MOMENT STARTS HERE</div>
-                    <h2>Choose your first track</h2>
-                    <p>Import a music folder or select audio files to begin.</p>
-                    <div className="track-tags"><span><FolderOpen size={12} /> Local music library</span></div>
-                  </>}
-                </div>
+              <div className="console-logo" aria-label="CuePilot">
+                <span className="console-logo-mark"><AudioWaveform size={34} strokeWidth={2.1} /></span>
+                <span className="console-logo-wordmark">cuepilot<span>.</span></span>
               </div>
 
               <div className="player-progress">
@@ -787,7 +754,10 @@ export default function MusicDirector() {
               </div>
 
               <div className="transport-row">
-                <div className="transport-side"><button className={`subtle-icon-button ${repeatLibrary ? 'icon-selected' : ''}`} type="button" title="Repeat library" aria-label="Repeat library" aria-pressed={repeatLibrary} onClick={() => setRepeatLibrary((value) => !value)}><ListMusic size={17} /></button><span className="queue-label">{tracks.length ? `${tracks.length} in queue` : 'Queue is empty'}</span></div>
+                <div className="transport-side">
+                  <button className={`subtle-icon-button ${repeatLibrary ? 'icon-selected' : ''}`} type="button" title="Repeat library" aria-label="Repeat library" aria-pressed={repeatLibrary} onClick={() => setRepeatLibrary((value) => !value)}><ListMusic size={17} /></button>
+                  <button className={`subtle-icon-button ${loopTrack ? 'icon-selected' : ''}`} type="button" title="Repeat current track" aria-label="Repeat current track" aria-pressed={loopTrack} onClick={() => setLoopTrack((value) => !value)}><Repeat2 size={17} /></button>
+                </div>
                 <div className="transport-controls">
                   <button className="transport-button" type="button" onClick={playPrevious} title="Previous track" aria-label="Previous track" disabled={!tracks.length}><SkipBack size={20} fill="currentColor" /></button>
                   <button className="play-button" type="button" onClick={() => void togglePlay()} aria-label={isPlaying ? 'Pause music' : 'Play music'}>{isPlaying ? <Pause size={22} fill="currentColor" /> : <Play size={22} fill="currentColor" />}</button>
@@ -847,12 +817,6 @@ export default function MusicDirector() {
                 <div><span className="card-kicker">QUEUE</span><h3>Up next</h3></div>
                 <span className="queue-count">{queuePreview.length}</span>
               </div>
-              {currentTrack && (
-                <div className="queue-now-playing">
-                  <span className="queue-playing-indicator"><Activity size={13} /></span>
-                  <div><small>NOW PLAYING</small><strong>{currentTrack.name}</strong><span>{currentTrack.artist || currentTrack.fileName}</span></div>
-                </div>
-              )}
               {queuePreview.length > 0 ? (
                 <div className="queue-list">
                   {queuePreview.map((track, index) => (
@@ -872,7 +836,6 @@ export default function MusicDirector() {
                 </div>
               )}
               <div className="queue-panel-footer">
-                <span>{tracks.length} {tracks.length === 1 ? 'track' : 'tracks'} in library</span>
                 <button type="button" onClick={() => setIsLibraryOpen(true)}><Library size={13} /> Open library <SkipForward size={13} /></button>
               </div>
             </aside>
@@ -889,7 +852,7 @@ export default function MusicDirector() {
                 <div>
                   <span className="card-kicker">YOUR LOCAL COLLECTION</span>
                   <h2 id="library-dialog-title">Music library <span className="library-count">{tracks.length}</span></h2>
-                  <p>Choose a track for the console. Your music stays on this device.</p>
+                  <p>Choose a track for the console.</p>
                 </div>
                 <button className="subtle-icon-button library-close" type="button" onClick={() => setIsLibraryOpen(false)} aria-label="Close music library"><X size={19} /></button>
               </header>
@@ -951,11 +914,7 @@ export default function MusicDirector() {
                 </div>
               )}
 
-              <footer className="library-dialog-footer">
-                <span><span className="privacy-dot" /> Your music stays on this device</span>
-                <span>{tracks.length} audio {tracks.length === 1 ? 'file' : 'files'} loaded</span>
-              </footer>
-            </section>
+              </section>
           </div>
         )}
 
