@@ -38,7 +38,7 @@ import {
   saveDirectoryHandle,
   scanAudioDirectory,
 } from '@/lib/audio-files';
-import { type CSSProperties, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { type CSSProperties, type DragEvent, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
 function clamp(value: number, min: number, max: number): number {
   return Math.min(max, Math.max(min, value));
@@ -752,7 +752,7 @@ export default function MusicDirector() {
     setTracks(next);
   };
 
-  const handleTrackDragStart = (event: React.DragEvent, trackId: string) => {
+  const handleTrackDragStart = (event: DragEvent, trackId: string) => {
     draggedTrackIdRef.current = trackId;
     event.dataTransfer.effectAllowed = 'move';
     event.dataTransfer.setData('text/plain', trackId);
