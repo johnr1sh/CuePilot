@@ -249,3 +249,41 @@
 .shortcut-row>span{flex:1;color:#66756a}
 .shortcuts-popover kbd{min-width:22px;padding:3px 6px;border:1px solid #e5eae2;border-bottom-width:2px;border-radius:5px;background:#f8faf7;color:#435448;text-align:center;font:600 10px ui-monospace,SFMono-Regular,monospace}
 .shortcuts-popover p{margin:8px 0 0;padding-top:8px;border-top:1px solid #edf0eb;color:#89948b;font-size:10px;line-height:1.45}
+
+
+/* Proper full-width, centered transport timeline */
+.player-console .player-progress{width:100%;max-width:none;margin:0;padding:10px 5px 3px}
+.player-console .progress-slider{width:100%;height:28px;display:block;appearance:none;-webkit-appearance:none;cursor:pointer;background:transparent;outline:none;touch-action:pan-y}
+.player-console .progress-slider::-webkit-slider-runnable-track{height:6px;border-radius:99px;background:linear-gradient(to right,#719c4e var(--range-progress),#e7ece4 var(--range-progress))}
+.player-console .progress-slider::-moz-range-track{height:6px;border-radius:99px;background:#e7ece4}
+.player-console .progress-slider::-moz-range-progress{height:6px;border-radius:99px;background:#719c4e}
+.player-console .progress-slider::-webkit-slider-thumb{-webkit-appearance:none;width:17px;height:17px;margin-top:-5.5px;border:3px solid #fff;border-radius:50%;background:#719c4e;box-shadow:0 1px 5px rgba(35,65,40,.25)}
+.player-console .progress-slider::-moz-range-thumb{width:12px;height:12px;border:3px solid #fff;border-radius:50%;background:#719c4e;box-shadow:0 1px 5px rgba(35,65,40,.25)}
+.player-console .time-labels{margin:1px 1px 0;font-size:10px;color:#7f8d82}
+.player-console .player-progress:focus-within .progress-slider{filter:drop-shadow(0 0 2px rgba(113,156,78,.25))}
+
+/* Reorderable queue rows and bumper-music markers */
+.queue-item{display:flex;align-items:center;gap:7px;min-height:48px;padding:5px 4px;cursor:grab;border:1px solid transparent;transition:background .15s,border-color .15s}
+.queue-item:active{cursor:grabbing}
+.queue-item[draggable="true"]:hover{border-color:#edf1e9}
+.queue-item-main{min-width:0;flex:1;display:flex;align-items:center;gap:8px;padding:4px 2px;border:0;background:transparent;text-align:left;cursor:pointer}
+.queue-item-main .queue-item-copy{flex:1}
+.queue-item-main .queue-item-play{opacity:0}
+.queue-item:hover .queue-item-main .queue-item-play{opacity:1}
+.queue-bumper-button{width:29px;height:29px;flex:0 0 29px;display:grid;place-items:center;border:1px solid transparent;border-radius:8px;background:transparent;color:#a0aaa0;cursor:pointer}
+.queue-bumper-button:hover{background:#f4f7f1;color:#6e914e}
+.queue-bumper-button.is-bumper{border-color:#dce9d1;background:#edf5e6;color:#5d873e}
+.queue-drag-handle{width:19px;flex:0 0 19px;display:grid;place-items:center;color:#b0bab0;cursor:grab}
+.library-track-row[draggable="true"]{cursor:grab}
+.library-track-row[draggable="true"]:active{cursor:grabbing}
+@media(max-width:700px){
+  .player-console .player-progress{padding:12px 3px 4px}
+  .player-console .progress-slider{height:32px}
+  .player-console .progress-slider::-webkit-slider-runnable-track{height:7px}
+  .player-console .progress-slider::-moz-range-track,.player-console .progress-slider::-moz-range-progress{height:7px}
+  .player-console .progress-slider::-webkit-slider-thumb{width:19px;height:19px;margin-top:-6px}
+  .queue-item{min-height:52px;gap:5px;padding:5px 2px}
+  .queue-item-number{width:20px;flex-basis:20px}
+  .queue-bumper-button{width:32px;height:32px;flex-basis:32px}
+  .queue-drag-handle{width:17px;flex-basis:17px}
+}
