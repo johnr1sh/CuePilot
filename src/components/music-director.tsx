@@ -48,6 +48,8 @@ import { type CSSProperties, type DragEvent, useCallback, useEffect, useMemo, us
 const LIBRARY_STATE_KEY = 'cuepilot-library-state-v2';
 const QUEUE_CONSUME_THRESHOLD_SECONDS = 60;
 
+type PlaybackClock = { startedAt: number | null; elapsedSeconds: number };
+
 type SavedLibraryState = {
   queueOrder?: string[];
   currentTrackId?: string;
@@ -65,6 +67,27 @@ type SavedLibraryState = {
 function clamp(value: number, min: number, max: number): number {
   return Math.min(max, Math.max(min, value));
 }
+
+function playbackClockElapsed(clock: PlaybackClock): number {
+  return clock.elapsedSeconds + (clock.startedAt === null ? 0 : (performance.now() - clock.startedAt) / 1000);
+}
+
+function startPlaybackClock(clock: PlaybackClock): void {
+  if (clock.startedAt === null) clock.startedAt = performance.now();
+}
+
+function pausePlaybackClock(clock: PlaybackClock): void {
+  if (clock.startedAt !== null) {
+    clock.elapsedSeconds += (performance.now() - clock.startedAt) / 1000;
+    clock.startedAt = null;
+  }
+}
+
+function resetPlaybackClock(clock: PlaybackClock): void {
+  clock.startedAt = null;
+  clock.elapsedSeconds = 0;
+}
+
 
 type TimingStepperProps = {
   id: string;
@@ -125,7 +148,7 @@ export default function MusicDirector() {
   const trackUrlsRef = useRef<string[]>([]);
   const currentTrackIdRef = useRef('');
   const playbackHistoryRef = useRef<string[]>([]);
-  const lastPlaybackSecondsRef = useRef(0);
+  const playbackClockRef = useRef<PlaybackClock>({ startedAt: null, elapsedSeconds: 0 });
   const deckTrackIdsRef = useRef(['', '']);
   const activeDeckRef = useRef(0);
   const folderInputRef = useRef<HTMLInputElement>(null);
@@ -339,13 +362,16 @@ export default function MusicDirector() {
 
   const updateCurrentTrack = useCallback((trackId: string) => {
     const previousId = currentTrackIdRef.current;
-    if (previousId && previousId !== trackId && tracksRef.current.some((track) => track.id === previousId)) {
-      playbackHistoryRef.current = [...playbackHistoryRef.current.filter((id) => id !== trackId), previousId].slice(-100);
+    if (previousId !== trackId) {
+      pausePlaybackClock(playbackClockRef.current);
+      if (previousId && tracksRef.current.some((track) => track.id === previousId)) {
+        playbackHistoryRef.current = [...playbackHistoryRef.current.filter((id) => id !== trackId), previousId].slice(-100);
+      }
+      resetPlaybackClock(playbackClockRef.current);
     }
     currentTrackIdRef.current = trackId;
     setCurrentTrackId(trackId);
     setCurrentTime(0);
-    lastPlaybackSecondsRef.current = 0;
     const track = tracksRef.current.find((item) => item.id === trackId);
     setDuration(track?.duration ?? 0);
   }, []);
@@ -372,7 +398,7 @@ export default function MusicDirector() {
       audio.playbackRate = playbackRate;
       audio.loop = loopTrack;
       audio.currentTime = 0;
-      lastPlaybackSecondsRef.current = 0;
+      if (currentTrackIdRef.current === trackId) resetPlaybackClock(playbackClockRef.current);
       if (!hasGraph) audio.volume = options?.fadeIn === false ? masterVolume / 100 : 0;
       if (hasGraph) {
         setDeckGain(deck, options?.fadeIn === false ? 1 : 0, 0);
@@ -387,6 +413,7 @@ export default function MusicDirector() {
         if (options?.fadeIn !== false) {
           setDeckGain(deck, 1, fadeInSeconds);
         }
+        startPlaybackClock(playbackClockRef.current);
       } catch {
         setIsPlaying(false);
         notify('Playback was blocked by the browser. Press Play again to start the track.');
@@ -414,9 +441,7 @@ export default function MusicDirector() {
       const history = order.slice(0, currentIndex);
       const currentAudio = audioRefs.current[activeDeckRef.current];
       const playedSeconds = Math.max(
-        Number.isFinite(currentAudio?.currentTime) ? currentAudio!.currentTime : 0,
-        lastPlaybackSecondsRef.current,
-        currentTime,
+        playbackClockElapsed(playbackClockRef.current),
       );
       const upcoming = order.slice(currentIndex + 1).filter((id) => id !== trackId);
 
@@ -434,7 +459,7 @@ export default function MusicDirector() {
 
     queueOrderRef.current = nextOrder;
     setQueueOrder(nextOrder);
-  }, [currentTime]);
+  }, []);
 
   const playQueuedTrack = useCallback(async (trackId: string) => {
     if (!tracksRef.current.some((track) => track.id === trackId)) return;
@@ -461,14 +486,21 @@ export default function MusicDirector() {
       setCurrentTime(0);
     }
     if (audio && !audio.paused) {
+      pausePlaybackClock(playbackClockRef.current);
       audio.pause();
       setIsPlaying(false);
       return;
+    }
+    if (audio.currentTime === 0 || (Number.isFinite(audio.duration) && audio.currentTime >= audio.duration)) {
+      audio.currentTime = 0;
+      resetPlaybackClock(playbackClockRef.current);
+      setCurrentTime(0);
     }
     const hasGraph = await ensureAudioGraph();
     if (!hasGraph) audio.volume = masterVolume / 100;
     try {
       await audio.play();
+      startPlaybackClock(playbackClockRef.current);
       setDeckGain(activeDeckRef.current, 1, fadeInSeconds);
       setIsPlaying(true);
     } catch {
@@ -477,6 +509,7 @@ export default function MusicDirector() {
   }, [ensureAudioGraph, fadeInSeconds, masterVolume, notify, playTrack, setDeckGain]);
 
   const stopPlayback = useCallback(() => {
+    pausePlaybackClock(playbackClockRef.current);
     if (fadeStopTimerRef.current !== null) {
       window.clearTimeout(fadeStopTimerRef.current);
       fadeStopTimerRef.current = null;
@@ -499,6 +532,7 @@ export default function MusicDirector() {
     if (fadeStopTimerRef.current !== null) window.clearTimeout(fadeStopTimerRef.current);
     setDeckGain(deck, 0, fadeOutSeconds);
     fadeStopTimerRef.current = window.setTimeout(() => {
+      pausePlaybackClock(playbackClockRef.current);
       audio.pause();
       audio.currentTime = 0;
       setCurrentTime(0);
@@ -520,27 +554,27 @@ export default function MusicDirector() {
   }, [fadeInSeconds, setDeckGain, togglePlay]);
 
   const crossfadeTo = useCallback(
-    async (trackId: string) => {
+    async (trackId: string): Promise<boolean> => {
       if (fadeStopTimerRef.current !== null) {
         window.clearTimeout(fadeStopTimerRef.current);
         fadeStopTimerRef.current = null;
       }
       const track = tracksRef.current.find((item) => item.id === trackId);
-      if (!track) return;
+      if (!track) return false;
       const outgoingDeck = activeDeckRef.current;
       const incomingDeck = 1 - outgoingDeck;
       const incomingAudio = audioRefs.current[incomingDeck];
       const outgoingAudio = audioRefs.current[outgoingDeck];
       if (!incomingAudio || !outgoingAudio) {
         await playTrack(trackId);
-        return;
+        return currentTrackIdRef.current === trackId;
       }
 
       const hasGraph = await ensureAudioGraph();
       if (!hasGraph || crossfadeSeconds <= 0) {
         fadeOutAndStop();
         window.setTimeout(() => void playTrack(trackId, { fadeIn: true, deck: outgoingDeck }), fadeOutSeconds * 1000 + 120);
-        return;
+        return true;
       }
 
       deckTrackIdsRef.current[incomingDeck] = track.id;
@@ -559,13 +593,16 @@ export default function MusicDirector() {
         activeDeckRef.current = incomingDeck;
         setActiveDeck(incomingDeck);
         setIsPlaying(true);
+        startPlaybackClock(playbackClockRef.current);
         window.setTimeout(() => {
           outgoingAudio.pause();
           outgoingAudio.currentTime = 0;
           setDeckGain(outgoingDeck, 0, 0);
         }, crossfadeSeconds * 1000 + 100);
+        return true;
       } catch {
         notify('Crossfade could not start. Try selecting the track and pressing Play.');
+        return false;
       }
     },
     [crossfadeSeconds, ensureAudioGraph, fadeOutAndStop, fadeOutSeconds, loopTrack, notify, playTrack, playbackRate, setDeckGain, updateCurrentTrack],
@@ -602,7 +639,6 @@ export default function MusicDirector() {
     const audio = audioRefs.current[activeDeckRef.current];
     if (audio && audio.currentTime > 3) {
       audio.currentTime = 0;
-      lastPlaybackSecondsRef.current = 0;
       setCurrentTime(0);
       return;
     }
@@ -1000,7 +1036,6 @@ export default function MusicDirector() {
     const audio = audioRefs.current[deck];
     if (!audio) return;
     setCurrentTime(audio.currentTime || 0);
-    lastPlaybackSecondsRef.current = Math.max(lastPlaybackSecondsRef.current, audio.currentTime || 0);
     if (Number.isFinite(audio.duration) && audio.duration > 0) setDuration(audio.duration);
   };
 
@@ -1036,7 +1071,7 @@ export default function MusicDirector() {
       return next;
     });
     playbackHistoryRef.current = playbackHistoryRef.current.filter((id) => id !== trackId);
-    if (wasCurrent) lastPlaybackSecondsRef.current = 0;
+    if (wasCurrent) resetPlaybackClock(playbackClockRef.current);
     void removeSavedAudioEntry(trackId).catch(() => notify('The track was removed from this session, but its saved copy could not be deleted.'));
 
     if (wasCurrent) {
@@ -1296,8 +1331,8 @@ export default function MusicDirector() {
 
       <input ref={audioInputRef} className="visually-hidden" type="file" accept="audio/*,.mp3,.wav,.m4a,.aac,.flac,.ogg,.opus,.aiff,.wma" multiple onChange={(event) => { if (event.target.files) importAudioFiles(event.target.files); event.target.value = ''; }} />
       <input ref={(element) => { folderInputRef.current = element; if (element) { element.setAttribute('webkitdirectory', ''); element.setAttribute('directory', ''); } }} className="visually-hidden" type="file" multiple accept="audio/*,.mp3,.wav,.m4a,.aac,.flac,.ogg,.opus,.aiff,.wma" onChange={(event) => { if (event.target.files) importAudioFiles(event.target.files); event.target.value = ''; }} />
-      <audio ref={(element) => { audioRefs.current[0] = element; }} preload="metadata" onTimeUpdate={() => handleTimeUpdate(0)} onLoadedMetadata={() => deckTrackIdsRef.current[0] && handleMetadata(0, deckTrackIdsRef.current[0])} onEnded={() => { if (activeDeckRef.current === 0) void playNext(true); }} className="audio-engine" />
-      <audio ref={(element) => { audioRefs.current[1] = element; }} preload="metadata" onTimeUpdate={() => handleTimeUpdate(1)} onLoadedMetadata={() => deckTrackIdsRef.current[1] && handleMetadata(1, deckTrackIdsRef.current[1])} onEnded={() => { if (activeDeckRef.current === 1) void playNext(true); }} className="audio-engine" />
+      <audio ref={(element) => { audioRefs.current[0] = element; }} preload="metadata" onTimeUpdate={() => handleTimeUpdate(0)} onLoadedMetadata={() => deckTrackIdsRef.current[0] && handleMetadata(0, deckTrackIdsRef.current[0])} onEnded={() => { if (activeDeckRef.current === 0) { pausePlaybackClock(playbackClockRef.current); void playNext(true); } }} className="audio-engine" />
+      <audio ref={(element) => { audioRefs.current[1] = element; }} preload="metadata" onTimeUpdate={() => handleTimeUpdate(1)} onLoadedMetadata={() => deckTrackIdsRef.current[1] && handleMetadata(1, deckTrackIdsRef.current[1])} onEnded={() => { if (activeDeckRef.current === 1) { pausePlaybackClock(playbackClockRef.current); void playNext(true); } }} className="audio-engine" />
     </div>
   );
 }
