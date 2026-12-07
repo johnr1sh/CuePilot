@@ -10,7 +10,7 @@ A separate, local-first musical director web app built on the same core stack as
 - Custom responsive CSS
 - Installable PWA shell
 
-CuePilot is designed for rehearsals, stage performances, dance productions, school programs, and live musical direction. It keeps music playback, cue pads, tempo, and fade controls together in one workspace.
+CuePilot is designed for rehearsals, stage performances, dance productions, school programs, and live musical direction. It keeps the selected track, upcoming queue, tempo, and fade controls together in one focused workspace, with the local library available on demand.
 
 ## Features
 
@@ -18,9 +18,9 @@ CuePilot is designed for rehearsals, stage performances, dance productions, scho
 - **Import individual tracks:** Use the standard file picker with multiple file selection. Supported extensions include MP3, WAV, M4A, AAC, FLAC, OGG, OPUS, AIFF, WMA, and other common audio formats.
 - **Two-deck playback engine:** Uses the Web Audio API for fade-in, fade-out, and next-track crossfades. Falls back to native audio playback when Web Audio is unavailable.
 - **Transport controls:** Play, pause, stop, previous, next, seek, master volume, repeat-current-track, repeat-library, and playback-speed adjustment.
-- **Six assignable cue pads:** Save track assignments in browser local storage and trigger a cue with one press.
+- **Focused player and queue:** Keep the selected track, transport controls, fade settings, tempo tools, and upcoming tracks together in one live console. Open the searchable local library only when needed.
 - **Tempo tools:** Adjustable BPM, tap tempo, and an audible metronome click.
-- **Keyboard shortcuts:** Space to play/pause, left/right arrows to seek, keys 1–6 to fire cue pads, / to focus library search, F to fade out, N for next, and S to stop.
+- **Keyboard shortcuts:** Space to play/pause, left/right arrows to seek, / to open library search, I to fade in, F to fade out, M to mute, N for next, and S to stop.
 - **PWA shell:** Installable on supported browsers. The root app shell can be cached; selected audio files are not copied into the service worker cache and may need to be selected again after a browser restart.
 - **Privacy-first:** Music is read from folders/files selected by the user. Cue assignments and BPM stay in the browser's local storage.
 

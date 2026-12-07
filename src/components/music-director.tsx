@@ -2,15 +2,12 @@
 
 import {
   Activity,
-  AudioLines,
   AudioWaveform,
   BadgeCheck,
   ChevronDown,
-  CircleHelp,
   Disc3,
   FileAudio,
   FolderOpen,
-  Headphones,
   Library,
   ListMusic,
   Music2,
@@ -43,14 +40,6 @@ import {
   scanAudioDirectory,
 } from '@/lib/audio-files';
 import { type CSSProperties, useCallback, useEffect, useMemo, useRef, useState } from 'react';
-
-type CueSlot = { id: number; label: string; trackId: string };
-
-const DEFAULT_CUES: CueSlot[] = Array.from({ length: 6 }, (_, index) => ({
-  id: index + 1,
-  label: `Cue ${String(index + 1).padStart(2, '0')}`,
-  trackId: '',
-}));
 
 function clamp(value: number, min: number, max: number): number {
   return Math.min(max, Math.max(min, value));
@@ -91,7 +80,7 @@ export default function MusicDirector() {
   const [loopTrack, setLoopTrack] = useState(false);
   const [repeatLibrary, setRepeatLibrary] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
-  const [cueSlots, setCueSlots] = useState<CueSlot[]>(DEFAULT_CUES);
+  const [isLibraryOpen, setIsLibraryOpen] = useState(false);
   const [bpm, setBpm] = useState(100);
   const [metronomeOn, setMetronomeOn] = useState(false);
   const [tapFlash, setTapFlash] = useState(false);
@@ -101,7 +90,6 @@ export default function MusicDirector() {
   const [savedFolderAvailable, setSavedFolderAvailable] = useState(false);
   const [preferencesLoaded, setPreferencesLoaded] = useState(false);
   const [savedFolderName, setSavedFolderName] = useState('');
-  const [activeSection, setActiveSection] = useState('console');
 
   const currentTrack = useMemo(
     () => tracks.find((track) => track.id === currentTrackId) ?? null,
@@ -112,8 +100,9 @@ export default function MusicDirector() {
     if (!tracks.length) return [];
     const currentIndex = tracks.findIndex((track) => track.id === currentTrackId);
     if (currentIndex < 0) return tracks;
-    const upcoming = tracks.slice(currentIndex + 1);
-    return repeatLibrary ? [...tracks.slice(currentIndex), ...tracks.slice(0, currentIndex)] : [tracks[currentIndex], ...upcoming];
+    return repeatLibrary
+      ? [...tracks.slice(currentIndex + 1), ...tracks.slice(0, currentIndex)]
+      : tracks.slice(currentIndex + 1);
   }, [tracks, currentTrackId, repeatLibrary]);
 
   const filteredTracks = useMemo(() => {
@@ -440,21 +429,6 @@ export default function MusicDirector() {
     if (previous) await playTrack(previous.id, { fadeIn: true });
   }, [playTrack]);
 
-  const toggleCue = useCallback(
-    async (slot: CueSlot) => {
-      if (!slot.trackId) {
-        notify('Choose a track for this cue pad first.');
-        return;
-      }
-      await playTrack(slot.trackId, { fadeIn: true });
-    },
-    [notify, playTrack],
-  );
-
-  const updateCue = useCallback((slotId: number, trackId: string) => {
-    setCueSlots((previous) => previous.map((slot) => (slot.id === slotId ? { ...slot, trackId } : slot)));
-  }, []);
-
   const importAudioFiles = useCallback(
     (files: FileList | File[]) => {
       const entries = Array.from(files).map((file) => ({
@@ -588,15 +562,6 @@ export default function MusicDirector() {
   }, [activeDeck]);
 
   useEffect(() => {
-    const storedCues = window.localStorage.getItem('cuepilot-cue-slots');
-    if (storedCues) {
-      try {
-        const parsed = JSON.parse(storedCues) as CueSlot[];
-        if (Array.isArray(parsed) && parsed.length === 6) setCueSlots(parsed);
-      } catch {
-        window.localStorage.removeItem('cuepilot-cue-slots');
-      }
-    }
     const savedBpm = Number(window.localStorage.getItem('cuepilot-bpm'));
     if (savedBpm >= 30 && savedBpm <= 260) setBpm(savedBpm);
     setPreferencesLoaded(true);
@@ -633,16 +598,15 @@ export default function MusicDirector() {
 
   useEffect(() => {
     if (!preferencesLoaded) return;
-    window.localStorage.setItem('cuepilot-cue-slots', JSON.stringify(cueSlots));
-  }, [cueSlots, preferencesLoaded]);
-
-  useEffect(() => {
-    if (!preferencesLoaded) return;
     window.localStorage.setItem('cuepilot-bpm', String(bpm));
   }, [bpm, preferencesLoaded]);
 
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape' && isLibraryOpen) {
+        setIsLibraryOpen(false);
+        return;
+      }
       const target = event.target as HTMLElement | null;
       const tag = target?.tagName?.toLowerCase();
       if (
@@ -670,10 +634,8 @@ export default function MusicDirector() {
         if (audio) audio.currentTime = Math.max(0, audio.currentTime - 5);
       } else if (key === '/') {
         event.preventDefault();
-        searchInputRef.current?.focus();
-      } else if (/^[1-6]$/.test(key)) {
-        const slot = cueSlots[Number(key) - 1];
-        if (slot) void toggleCue(slot);
+        if (!isLibraryOpen) setIsLibraryOpen(true);
+        window.setTimeout(() => searchInputRef.current?.focus(), 0);
       } else if (key === 'f' || key === 'o') {
         fadeOutAndStop();
       } else if (key === 'i') {
@@ -692,7 +654,11 @@ export default function MusicDirector() {
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [changeVolume, cueSlots, fadeOutAndStop, masterVolume, playNext, startFadeIn, stopPlayback, toggleCue, togglePlay]);
+  }, [changeVolume, fadeOutAndStop, isLibraryOpen, masterVolume, playNext, startFadeIn, stopPlayback, togglePlay]);
+
+  useEffect(() => {
+    if (isLibraryOpen) searchInputRef.current?.focus();
+  }, [isLibraryOpen]);
 
   useEffect(() => {
     if (!metronomeOn) return;
@@ -769,7 +735,6 @@ export default function MusicDirector() {
       currentTrackIdRef.current = next[0]?.id ?? '';
       setCurrentTrackId(next[0]?.id ?? '');
     }
-    setCueSlots((previous) => previous.map((slot) => (slot.trackId === trackId ? { ...slot, trackId: '' } : slot)));
   };
 
   const progress = duration > 0 ? clamp((currentTime / duration) * 100, 0, 100) : 0;
@@ -777,54 +742,17 @@ export default function MusicDirector() {
   return (
     <div className="app-frame">
       <header className="topbar">
-        <a className="brand" href="#console" onClick={() => setActiveSection('console')} aria-label="CuePilot home">
+        <a className="brand" href="#console" aria-label="CuePilot home">
           <span className="brand-mark"><AudioWaveform size={21} strokeWidth={2.4} /></span>
           <span className="brand-name">cuepilot<span>.</span><small>MUSICAL DIRECTOR CONSOLE</small></span>
         </a>
         <div className="topbar-center"><span className="status-dot" /> LOCAL SESSION <span className="topbar-divider" /> {tracks.length} TRACK{tracks.length === 1 ? '' : 'S'}</div>
         <div className="topbar-actions">
-          <button className="button button-outline top-import" type="button" onClick={() => audioInputRef.current?.click()}><Plus size={16} /> Add music</button>
-          <button className="avatar-button" type="button" title="Musical director workspace">MD</button>
+          <button className="button button-outline top-import" type="button" onClick={() => audioInputRef.current?.click()}><Plus size={16} /> Add tracks</button>
+          <button className="avatar-button" type="button" title="Musical director workspace" aria-label="Musical director workspace">MD</button>
         </div>
       </header>
-
-      <div className="workspace">
-        <aside className="sidebar">
-          <div className="sidebar-label">WORKSPACE</div>
-          <button className={`nav-item ${activeSection === 'console' ? 'nav-active' : ''}`} onClick={() => { setActiveSection('console'); document.getElementById('console')?.scrollIntoView({ behavior: 'smooth' }); }}><Radio size={17} /> Live console</button>
-          <button className={`nav-item ${activeSection === 'library' ? 'nav-active' : ''}`} onClick={() => { setActiveSection('library'); document.getElementById('library')?.scrollIntoView({ behavior: 'smooth' }); }}><Library size={17} /> Music library <span className="nav-count">{tracks.length}</span></button>
-          <button className={`nav-item ${activeSection === 'cues' ? 'nav-active' : ''}`} onClick={() => { setActiveSection('cues'); document.getElementById('cues')?.scrollIntoView({ behavior: 'smooth' }); }}><AudioLines size={17} /> Cue pads</button>
-
-          <div className="sidebar-bottom">
-            <div className="sidebar-tip-icon"><CircleHelp size={17} /></div>
-            <strong>Made for live cues</strong>
-            <p>Keep music, fades, and quick-play moments within reach during rehearsal or a show.</p>
-            <a href="#shortcuts">View keyboard shortcuts <span>↗</span></a>
-          </div>
-        </aside>
-
-        <main className="main-content" id="console">
-          <div className="page-heading">
-            <div>
-              <div className="eyebrow"><span className="eyebrow-line" /> YOUR PERFORMANCE WORKSPACE</div>
-              <h1>Good to have you <em>on cue.</em></h1>
-              <p>Play your music, manage cues, and keep the show moving.</p>
-            </div>
-            <button className="button button-primary heading-import" type="button" onClick={importFolder} disabled={isImporting}>
-              {isImporting ? <Activity className="spin" size={17} /> : <FolderOpen size={17} />}
-              {isImporting ? `Scanning ${scanCount}…` : 'Import music folder'}
-            </button>
-          </div>
-
-          {savedFolderAvailable && (
-            <div className="folder-banner">
-              <div className="folder-banner-icon"><FolderOpen size={17} /></div>
-              <div><strong>{savedFolderName || 'Saved music folder'}</strong><span>Folder access can be restored when you reopen CuePilot.</span></div>
-              <button type="button" onClick={reconnectSavedFolder}>Rescan folder <ChevronDown size={14} /></button>
-              <button className="banner-close" type="button" onClick={() => setSavedFolderAvailable(false)} aria-label="Dismiss"><X size={15} /></button>
-            </div>
-          )}
-
+      <main className="main-content console-content" id="console">
           <section className="player-layout" aria-label="Music player and queue">
             <div className="player-column">
               <div className="player-console">
@@ -925,9 +853,9 @@ export default function MusicDirector() {
                   <div><small>NOW PLAYING</small><strong>{currentTrack.name}</strong><span>{currentTrack.artist || currentTrack.fileName}</span></div>
                 </div>
               )}
-              {queuePreview.filter((track) => track.id !== currentTrackId).length > 0 ? (
+              {queuePreview.length > 0 ? (
                 <div className="queue-list">
-                  {queuePreview.filter((track) => track.id !== currentTrackId).map((track, index) => (
+                  {queuePreview.map((track, index) => (
                     <button className="queue-item" type="button" key={track.id} onClick={() => void playTrack(track.id)}>
                       <span className="queue-item-number">{String(index + 1).padStart(2, '0')}</span>
                       <span className="queue-item-copy"><strong>{track.name}</strong><small>{track.artist || track.fileName}</small></span>
@@ -939,52 +867,97 @@ export default function MusicDirector() {
                 <div className="queue-empty">
                   <ListMusic size={25} />
                   <strong>{tracks.length ? 'You’re all caught up' : 'Your queue is empty'}</strong>
-                  <span>{tracks.length ? 'Add more tracks to keep the music going.' : 'Add music to build your play order.'}</span>
-                  <button type="button" className="button button-outline" onClick={() => audioInputRef.current?.click()}><Plus size={14} /> Add music</button>
+                  <span>{tracks.length ? 'Add more tracks or enable repeat to keep the music going.' : 'Add music to build your play order.'}</span>
+                  <button type="button" className="button button-outline" onClick={() => setIsLibraryOpen(true)}><Library size={14} /> Open library</button>
                 </div>
               )}
               <div className="queue-panel-footer">
                 <span>{tracks.length} {tracks.length === 1 ? 'track' : 'tracks'} in library</span>
-                <button type="button" onClick={() => document.getElementById('library')?.scrollIntoView({ behavior: 'smooth' })}>Open library <SkipForward size={13} /></button>
+                <button type="button" onClick={() => setIsLibraryOpen(true)}><Library size={13} /> Open library <SkipForward size={13} /></button>
               </div>
             </aside>
           </section>
 
-          <section className="cue-section" id="cues">
-            <div className="section-heading-row"><div><div className="section-kicker muted-kicker">INSTANT PLAYBACK</div><h2>Quick cue pads <span>06</span></h2><p>Assign your go-to moments and trigger them with one tap.</p></div><div className="cue-hint"><span className="cue-key">1–6</span> Trigger assigned pads from your keyboard</div></div>
-            <div className="cue-grid">
-              {cueSlots.map((slot) => {
-                const assigned = tracks.find((track) => track.id === slot.trackId);
-                return <div className={`cue-pad ${assigned ? 'cue-assigned' : ''}`} key={slot.id}>
-                  <div className="cue-pad-top"><span className="cue-number">{String(slot.id).padStart(2, '0')}</span><span className="cue-state">{assigned ? 'READY' : 'EMPTY'}</span></div>
-                  <button className="cue-trigger" type="button" onClick={() => void toggleCue(slot)} disabled={!assigned} title={assigned ? `Play ${assigned.name}` : 'Assign a track first'}><Play size={17} fill="currentColor" /></button>
-                  <div className="cue-pad-info"><strong>{assigned?.name ?? slot.label}</strong><span>{assigned?.artist ?? 'No track assigned'}</span></div>
-                  <select aria-label={`Assign track to ${slot.label}`} value={slot.trackId} onChange={(event) => updateCue(slot.id, event.target.value)}><option value="">Assign a track…</option>{tracks.map((track) => <option key={track.id} value={track.id}>{track.name}</option>)}</select>
-                </div>;
-              })}
-            </div>
-          </section>
-
-          <section className="library-section" id="library">
-            <div className="library-header"><div><div className="section-kicker muted-kicker">YOUR LOCAL COLLECTION</div><h2>Music library <span className="library-count">{tracks.length}</span></h2></div><div className="library-actions"><div className="search-box"><Search size={16} /><input ref={searchInputRef} aria-label="Search music library" placeholder="Search tracks…" value={searchQuery} onChange={(event) => setSearchQuery(event.target.value)} /><kbd>/</kbd></div><button type="button" className="button button-outline" onClick={() => audioInputRef.current?.click()}><Plus size={16} /> Add tracks</button></div></div>
-            {tracks.length === 0 ? <div className="empty-library"><div className="empty-icon"><Disc3 size={29} /></div><h3>Your library is waiting</h3><p>Bring in a whole music folder or choose individual files. Your audio stays on this device.</p><div className="empty-actions"><button className="button button-primary" type="button" onClick={importFolder}><FolderOpen size={16} /> Browse music folder</button><button className="button button-outline" type="button" onClick={() => audioInputRef.current?.click()}><FileAudio size={16} /> Select audio files</button></div><span>MP3 · WAV · M4A · FLAC · AAC · OGG · and more</span></div> : filteredTracks.length === 0 ? <div className="no-results">No tracks match “{searchQuery}”. Try another search.</div> : <div className="track-table-wrap"><table className="track-table"><thead><tr><th className="track-number-column">#</th><th>TRACK</th><th>FILE</th><th>SIZE</th><th>LENGTH</th><th aria-label="Actions" /></tr></thead><tbody>{filteredTracks.map((track, index) => {
-              const active = track.id === currentTrackId;
-              return <tr key={track.id} className={active ? 'track-row-active' : ''}>
-                <td className="track-number-column"><button className={`row-play ${active ? 'row-play-active' : ''}`} type="button" onClick={() => active ? void togglePlay() : void playTrack(track.id)} aria-label={`Play ${track.name}`}>{active && isPlaying ? <Activity size={15} /> : active ? <Pause size={14} /> : <span>{String(index + 1).padStart(2, '0')}</span>}</button></td>
-                <td><button className="track-title-button" type="button" onClick={() => void playTrack(track.id)}><strong>{track.name}</strong><span>{track.artist}</span></button></td>
-                <td className="file-name-cell" title={track.relativePath}>{track.fileName}</td>
-                <td className="table-muted">{formatFileSize(track.size)}</td>
-                <td className="table-muted duration-cell">{formatDuration(track.duration)}</td>
-                <td><button className="remove-track" type="button" onClick={() => removeTrack(track.id)} aria-label={`Remove ${track.name}`} title="Remove from this session"><X size={15} /></button></td>
-              </tr>;
-            })}</tbody></table></div>}
-            <div className="library-footnote"><span><span className="privacy-dot" /> Your music stays on this device</span><span>{tracks.length ? `${tracks.length} audio ${tracks.length === 1 ? 'file' : 'files'} loaded` : 'No audio loaded yet'}</span></div>
-          </section>
-
-          <section className="shortcuts-section" id="shortcuts"><div className="shortcuts-title"><Headphones size={17} /><strong>Keyboard shortcuts</strong></div><div className="shortcut-list"><span><kbd>Space</kbd> / <kbd>P</kbd> Play / pause</span><span><kbd>I</kbd> Fade in</span><span><kbd>F</kbd> / <kbd>O</kbd> Fade out and stop</span><span><kbd>M</kbd> Mute / restore volume</span><span><kbd>+</kbd> / <kbd>−</kbd> Volume up / down</span><span><kbd>←</kbd> <kbd>→</kbd> Seek 5 seconds</span><span><kbd>1–6</kbd> Fire cue pads</span><span><kbd>N</kbd> Next track</span><span><kbd>S</kbd> Stop</span><span><kbd>/</kbd> Search tracks</span></div></section>
-          <footer className="footer"><span>CuePilot <span className="footer-dot">·</span> Built for the moments between the music.</span><span>LOCAL-FIRST AUDIO WORKSPACE</span></footer>
         </main>
-      </div>
+
+        {isLibraryOpen && (
+          <div className="library-overlay" onMouseDown={(event) => {
+            if (event.target === event.currentTarget) setIsLibraryOpen(false);
+          }}>
+            <section className="library-dialog" role="dialog" aria-modal="true" aria-labelledby="library-dialog-title">
+              <header className="library-dialog-header">
+                <div>
+                  <span className="card-kicker">YOUR LOCAL COLLECTION</span>
+                  <h2 id="library-dialog-title">Music library <span className="library-count">{tracks.length}</span></h2>
+                  <p>Choose a track for the console. Your music stays on this device.</p>
+                </div>
+                <button className="subtle-icon-button library-close" type="button" onClick={() => setIsLibraryOpen(false)} aria-label="Close music library"><X size={19} /></button>
+              </header>
+
+              <div className="library-toolbar">
+                <div className="search-box">
+                  <Search size={16} />
+                  <input ref={searchInputRef} aria-label="Search music library" placeholder="Search tracks…" value={searchQuery} onChange={(event) => setSearchQuery(event.target.value)} />
+                  <kbd>/</kbd>
+                </div>
+                <div className="library-dialog-actions">
+                  <button type="button" className="button button-outline" onClick={importFolder} disabled={isImporting}>
+                    {isImporting ? <Activity className="spin" size={15} /> : <FolderOpen size={15} />}
+                    {isImporting ? `Scanning ${scanCount}…` : 'Import folder'}
+                  </button>
+                  <button type="button" className="button button-primary" onClick={() => audioInputRef.current?.click()}><Plus size={15} /> Add tracks</button>
+                </div>
+              </div>
+
+              {savedFolderAvailable && (
+                <div className="library-folder-note">
+                  <FolderOpen size={15} />
+                  <span>Saved folder: <strong>{savedFolderName || 'Your music folder'}</strong></span>
+                  <button type="button" onClick={reconnectSavedFolder} disabled={isImporting}>{isImporting ? 'Scanning…' : 'Rescan'}</button>
+                </div>
+              )}
+
+              {tracks.length === 0 ? (
+                <div className="empty-library library-empty">
+                  <div className="empty-icon"><Disc3 size={27} /></div>
+                  <h3>Your library is waiting</h3>
+                  <p>Import a music folder or select audio files to add tracks to the queue.</p>
+                  <div className="empty-actions">
+                    <button className="button button-primary" type="button" onClick={importFolder} disabled={isImporting}><FolderOpen size={15} /> Browse folder</button>
+                    <button className="button button-outline" type="button" onClick={() => audioInputRef.current?.click()}><FileAudio size={15} /> Select audio</button>
+                  </div>
+                  <span>MP3 · WAV · M4A · FLAC · AAC · OGG · and more</span>
+                </div>
+              ) : filteredTracks.length === 0 ? (
+                <div className="no-results">No tracks match “{searchQuery}”. Try another search.</div>
+              ) : (
+                <div className="library-track-list" role="list" aria-label="Local audio tracks">
+                  {filteredTracks.map((track, index) => {
+                    const active = track.id === currentTrackId;
+                    return (
+                      <div key={track.id} className={`library-track-row ${active ? 'library-track-active' : ''}`} role="listitem">
+                        <button className={`library-row-play ${active ? 'library-row-play-active' : ''}`} type="button" onClick={() => active && isPlaying ? void togglePlay() : void playTrack(track.id)} aria-label={active && isPlaying ? `Pause ${track.name}` : `Play ${track.name}`}>
+                          {active && isPlaying ? <Pause size={15} fill="currentColor" /> : <Play size={15} fill="currentColor" />}
+                        </button>
+                        <span className="library-row-number">{String(index + 1).padStart(2, '0')}</span>
+                        <div className="library-row-copy">
+                          <strong title={track.name}>{track.name}</strong>
+                          <small title={track.relativePath}>{track.fileName} · {formatFileSize(track.size)} · {formatDuration(track.duration)}</small>
+                        </div>
+                        <button className="remove-track" type="button" onClick={() => removeTrack(track.id)} aria-label={`Remove ${track.name}`} title="Remove from this session"><X size={15} /></button>
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
+
+              <footer className="library-dialog-footer">
+                <span><span className="privacy-dot" /> Your music stays on this device</span>
+                <span>{tracks.length} audio {tracks.length === 1 ? 'file' : 'files'} loaded</span>
+              </footer>
+            </section>
+          </div>
+        )}
 
       {message && <div className="toast-message" role="status"><BadgeCheck size={16} /> {message}<button type="button" onClick={() => setMessage('')} aria-label="Dismiss notification"><X size={14} /></button></div>}
 
