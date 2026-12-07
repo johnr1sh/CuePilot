@@ -1123,6 +1123,7 @@ export default function MusicDirector() {
 
   const handleTrackDrop = (event: DragEvent, targetId: string) => {
     event.preventDefault();
+    event.stopPropagation();
     const draggedId = event.dataTransfer.getData('text/plain') || draggedTrackIdRef.current;
     moveTrackBefore(draggedId, targetId);
     draggedTrackIdRef.current = '';
@@ -1239,6 +1240,7 @@ export default function MusicDirector() {
               {sequenceItems.length > 0 ? (
                 <div className="queue-list sequence-list" onDragOver={(event) => event.preventDefault()} onDrop={(event) => {
                   event.preventDefault();
+                  if (event.target !== event.currentTarget) return;
                   const draggedId = event.dataTransfer.getData('text/plain') || draggedTrackIdRef.current;
                   if (draggedId) moveTrackToEnd(draggedId);
                   draggedTrackIdRef.current = '';
@@ -1261,7 +1263,7 @@ export default function MusicDirector() {
                           <small>{track.artist || track.fileName}</small>
                         </span>
                         <span className={`sequence-item-status sequence-item-status-${status}`}>
-                          {status === 'playing' ? 'Now playing' : status === 'done' ? 'Done' : status === 'paused' ? 'Paused' : status === 'ready' ? 'Ready' : 'Up next'}
+                          {status === 'playing' ? 'Now playing' : status === 'done' ? 'Done' : status === 'paused' ? 'Paused' : status === 'ready' ? 'Ready' : 'Queued'}
                         </span>
                       </button>
                       <button className={`queue-bumper-button ${bumperTrackIds.has(track.id) ? 'is-bumper' : ''}`} type="button" aria-label={bumperTrackIds.has(track.id) ? `Remove bumper mark from ${track.name}` : `Mark ${track.name} as bumper music`} aria-pressed={bumperTrackIds.has(track.id)} title={bumperTrackIds.has(track.id) ? 'Bumper music' : 'Mark as bumper music'} onClick={() => toggleBumperTrack(track.id)}><RadioTower size={15} /></button>
