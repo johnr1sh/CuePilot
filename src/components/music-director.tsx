@@ -589,7 +589,7 @@ export default function MusicDirector() {
       setIsImporting(true);
       const found = await scanAudioDirectory(directory, setScanCount);
       setSavedFolderNeedsAccess(false);
-      const count = addEntries(found);
+      const count = await addEntries(found);
       if (!count) notify('Folder is up to date. Your saved tracks were kept.');
     } catch {
       setSavedFolderNeedsAccess(true);
