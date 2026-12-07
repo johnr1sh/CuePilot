@@ -1,5 +1,7 @@
 name: Extract CuePilot and prepare Vercel
 on:
+  push:
+    branches: [main]
   workflow_dispatch:
 permissions:
   contents: write
