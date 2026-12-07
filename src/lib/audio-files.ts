@@ -55,7 +55,18 @@ export function titleFromFileName(fileName: string): { name: string; artist: str
 
 const DB_NAME = 'cuepilot-local-library';
 const STORE_NAME = 'handles';
+const AUDIO_STORE_NAME = 'audio-files';
 const DIRECTORY_KEY = 'music-directory';
+
+export type SavedAudioEntry = { file: File; relativePath: string };
+type StoredAudioEntry = {
+  id: string;
+  relativePath: string;
+  fileName: string;
+  type: string;
+  lastModified: number;
+  blob: Blob;
+};
 
 function openHandleDatabase(): Promise<IDBDatabase> {
   return new Promise((resolve, reject) => {
@@ -63,10 +74,11 @@ function openHandleDatabase(): Promise<IDBDatabase> {
       reject(new Error('This browser does not support local folder persistence.'));
       return;
     }
-    const request = indexedDB.open(DB_NAME, 1);
+    const request = indexedDB.open(DB_NAME, 2);
     request.onupgradeneeded = () => {
       const db = request.result;
       if (!db.objectStoreNames.contains(STORE_NAME)) db.createObjectStore(STORE_NAME);
+      if (!db.objectStoreNames.contains(AUDIO_STORE_NAME)) db.createObjectStore(AUDIO_STORE_NAME, { keyPath: 'id' });
     };
     request.onsuccess = () => resolve(request.result);
     request.onerror = () => reject(request.error ?? new Error('Could not open local library storage.'));
@@ -96,6 +108,79 @@ export async function getSavedDirectoryHandle(): Promise<DirectoryEntry | null> 
     return handle;
   } catch {
     return null;
+  }
+}
+
+
+/** Best-effort request to keep the browser from evicting the local music cache. */
+export async function requestPersistentAudioStorage(): Promise<boolean> {
+  try {
+    if (typeof navigator === 'undefined' || !navigator.storage?.persist) return false;
+    return await navigator.storage.persist();
+  } catch {
+    return false;
+  }
+}
+
+/** Store audio bytes in IndexedDB so imported tracks survive a page refresh. */
+export async function saveAudioEntries(entries: SavedAudioEntry[]): Promise<void> {
+  if (!entries.length) return;
+  const db = await openHandleDatabase();
+  try {
+    await new Promise<void>((resolve, reject) => {
+      const transaction = db.transaction(AUDIO_STORE_NAME, 'readwrite');
+      const store = transaction.objectStore(AUDIO_STORE_NAME);
+      for (const entry of entries) {
+        const id = `${entry.relativePath}::${entry.file.size}::${entry.file.lastModified}`;
+        const stored: StoredAudioEntry = {
+          id,
+          relativePath: entry.relativePath,
+          fileName: entry.file.name,
+          type: entry.file.type,
+          lastModified: entry.file.lastModified,
+          blob: entry.file,
+        };
+        store.put(stored);
+      }
+      transaction.oncomplete = () => resolve();
+      transaction.onerror = () => reject(transaction.error ?? new Error('Could not save audio files.'));
+      transaction.onabort = () => reject(transaction.error ?? new Error('Saving audio files was interrupted.'));
+    });
+  } finally {
+    db.close();
+  }
+}
+
+/** Restore the locally cached audio files and recreate usable File objects. */
+export async function getSavedAudioEntries(): Promise<SavedAudioEntry[]> {
+  const db = await openHandleDatabase();
+  try {
+    const stored = await new Promise<StoredAudioEntry[]>((resolve, reject) => {
+      const request = db.transaction(AUDIO_STORE_NAME, 'readonly').objectStore(AUDIO_STORE_NAME).getAll();
+      request.onsuccess = () => resolve((request.result as StoredAudioEntry[]) ?? []);
+      request.onerror = () => reject(request.error ?? new Error('Could not restore saved audio files.'));
+    });
+    return stored.map((entry) => ({
+      relativePath: entry.relativePath,
+      file: new File([entry.blob], entry.fileName, { type: entry.type, lastModified: entry.lastModified }),
+    }));
+  } finally {
+    db.close();
+  }
+}
+
+/** Delete cached bytes only when the user explicitly removes a track from the library. */
+export async function removeSavedAudioEntry(id: string): Promise<void> {
+  const db = await openHandleDatabase();
+  try {
+    await new Promise<void>((resolve, reject) => {
+      const transaction = db.transaction(AUDIO_STORE_NAME, 'readwrite');
+      transaction.objectStore(AUDIO_STORE_NAME).delete(id);
+      transaction.oncomplete = () => resolve();
+      transaction.onerror = () => reject(transaction.error ?? new Error('Could not remove the saved audio file.'));
+    });
+  } finally {
+    db.close();
   }
 }
 
