@@ -73,6 +73,8 @@ export default function MusicDirector() {
   const audioInputRef = useRef<HTMLInputElement>(null);
   const savedDirectoryRef = useRef<DirectoryEntry | null>(null);
   const tapTimesRef = useRef<number[]>([]);
+  const notificationTimerRef = useRef<number | null>(null);
+  const fadeStopTimerRef = useRef<number | null>(null);
 
   const [tracks, setTracks] = useState<AudioTrack[]>([]);
   const [currentTrackId, setCurrentTrackId] = useState('');
@@ -115,7 +117,11 @@ export default function MusicDirector() {
 
   const notify = useCallback((text: string) => {
     setMessage(text);
-    window.setTimeout(() => setMessage(''), 4200);
+    if (notificationTimerRef.current !== null) window.clearTimeout(notificationTimerRef.current);
+    notificationTimerRef.current = window.setTimeout(() => {
+      setMessage('');
+      notificationTimerRef.current = null;
+    }, 4200);
   }, []);
 
   const addEntries = useCallback(
@@ -238,6 +244,10 @@ export default function MusicDirector() {
       const audio = audioRefs.current[deck];
       if (!audio) return;
 
+      if (fadeStopTimerRef.current !== null) {
+        window.clearTimeout(fadeStopTimerRef.current);
+        fadeStopTimerRef.current = null;
+      }
       const hasGraph = await ensureAudioGraph();
       deckTrackIdsRef.current[deck] = track.id;
       if (audio.src !== track.url) {
@@ -296,26 +306,34 @@ export default function MusicDirector() {
   }, [ensureAudioGraph, fadeInSeconds, masterVolume, notify, playTrack, setDeckGain]);
 
   const stopPlayback = useCallback(() => {
+    if (fadeStopTimerRef.current !== null) {
+      window.clearTimeout(fadeStopTimerRef.current);
+      fadeStopTimerRef.current = null;
+    }
     audioRefs.current.forEach((audio) => {
       if (!audio) return;
       audio.pause();
       audio.currentTime = 0;
     });
+    setDeckGain(activeDeckRef.current, 1, 0);
+    setDeckGain(1 - activeDeckRef.current, 0, 0);
     setCurrentTime(0);
     setIsPlaying(false);
-  }, []);
+  }, [setDeckGain]);
 
   const fadeOutAndStop = useCallback(() => {
     const deck = activeDeckRef.current;
     const audio = audioRefs.current[deck];
     if (!audio || audio.paused) return;
+    if (fadeStopTimerRef.current !== null) window.clearTimeout(fadeStopTimerRef.current);
     setDeckGain(deck, 0, fadeOutSeconds);
-    window.setTimeout(() => {
+    fadeStopTimerRef.current = window.setTimeout(() => {
       audio.pause();
       audio.currentTime = 0;
       setCurrentTime(0);
       setIsPlaying(false);
       setDeckGain(deck, 1, 0);
+      fadeStopTimerRef.current = null;
     }, fadeOutSeconds * 1000 + 80);
   }, [fadeOutSeconds, setDeckGain]);
 
@@ -659,6 +677,8 @@ export default function MusicDirector() {
       nativeFadeTimersRef.current.forEach((timer) => {
         if (timer !== null) window.clearInterval(timer);
       });
+      if (notificationTimerRef.current !== null) window.clearTimeout(notificationTimerRef.current);
+      if (fadeStopTimerRef.current !== null) window.clearTimeout(fadeStopTimerRef.current);
       trackUrlsRef.current.forEach((url) => URL.revokeObjectURL(url));
       void audioContextRef.current?.close();
     };
