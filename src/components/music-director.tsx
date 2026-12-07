@@ -758,7 +758,7 @@ export default function MusicDirector() {
     event.dataTransfer.setData('text/plain', trackId);
   };
 
-  const handleTrackDrop = (event: React.DragEvent, targetId: string) => {
+  const handleTrackDrop = (event: DragEvent, targetId: string) => {
     event.preventDefault();
     const draggedId = event.dataTransfer.getData('text/plain') || draggedTrackIdRef.current;
     moveTrackBefore(draggedId, targetId);
