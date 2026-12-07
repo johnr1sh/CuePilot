@@ -435,3 +435,22 @@
   .sequence-item-status{font-size:7px;padding:4px}
   .sequence-item .queue-bumper-button{width:29px;height:29px;flex-basis:29px}
 }
+
+
+/* Live drag feedback and FLIP reorder transitions for the sequence. */
+.sequence-list-dragging{border-radius:11px;background:linear-gradient(180deg,rgba(239,246,233,.38),rgba(255,255,255,0))}
+.sequence-item{position:relative;transform-origin:center center;transition:background .16s,border-color .16s,opacity .16s,box-shadow .16s}
+.sequence-item-dragging{z-index:2;opacity:.38;border:1px dashed #8eac72;background:#edf5e7;box-shadow:inset 0 0 0 1px rgba(120,157,83,.08)}
+.sequence-item-dragging .sequence-item-copy{filter:grayscale(.4)}
+.sequence-item-drop-before::before,.sequence-item-drop-after::after{
+  content:"";position:absolute;z-index:4;left:8px;right:8px;height:3px;border-radius:99px;
+  background:#78a64d;box-shadow:0 0 0 3px rgba(120,166,77,.13),0 2px 8px rgba(91,132,56,.24);
+  pointer-events:none;animation:sequence-drop-pulse .55s ease-in-out infinite alternate
+}
+.sequence-item-drop-before::before{top:-3px}
+.sequence-item-drop-after::after{bottom:-3px}
+.sequence-item-drop-before,.sequence-item-drop-after{border-color:#c9dcb9;background:#f6faF2}
+@keyframes sequence-drop-pulse{from{opacity:.72;transform:scaleX(.96)}to{opacity:1;transform:scaleX(1)}}
+@media(prefers-reduced-motion:reduce){
+  .sequence-item,.sequence-item-drop-before::before,.sequence-item-drop-after::after{transition:none;animation:none}
+}
