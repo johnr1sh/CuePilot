@@ -390,3 +390,11 @@
   .player-console .volume-control{flex:1 1 100%;max-width:none}
   .player-console .speed-control{margin-left:auto}
 }
+
+
+/* Saved-folder recovery state */
+.library-folder-note.needs-access{border-color:#e7e0cb;background:#fcfbf6}
+.library-folder-note.needs-access>svg{color:#9a8751}
+.library-folder-note>span{display:flex;align-items:center;flex-wrap:wrap;gap:4px 7px}
+.library-folder-note small{flex-basis:100%;color:#8d8060;font-size:9px;line-height:1.4}
+.library-folder-note button{white-space:nowrap}
