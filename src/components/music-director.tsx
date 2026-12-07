@@ -778,11 +778,7 @@ export default function MusicDirector() {
           <button className={`nav-item ${activeSection === 'console' ? 'nav-active' : ''}`} onClick={() => { setActiveSection('console'); document.getElementById('console')?.scrollIntoView({ behavior: 'smooth' }); }}><Radio size={17} /> Live console</button>
           <button className={`nav-item ${activeSection === 'library' ? 'nav-active' : ''}`} onClick={() => { setActiveSection('library'); document.getElementById('library')?.scrollIntoView({ behavior: 'smooth' }); }}><Library size={17} /> Music library <span className="nav-count">{tracks.length}</span></button>
           <button className={`nav-item ${activeSection === 'cues' ? 'nav-active' : ''}`} onClick={() => { setActiveSection('cues'); document.getElementById('cues')?.scrollIntoView({ behavior: 'smooth' }); }}><AudioLines size={17} /> Cue pads</button>
-          <button className={`nav-item ${activeSection === 'tempo' ? 'nav-active' : ''}`} onClick={() => { setActiveSection('tempo'); document.getElementById('tempo')?.scrollIntoView({ behavior: 'smooth' }); }}><Timer size={17} /> Tempo & beat</button>
 
-          <div className="sidebar-label sidebar-label-spaced">QUICK ACTIONS</div>
-          <button className="nav-item" onClick={importFolder}><FolderOpen size={17} /> Import a folder</button>
-          <button className="nav-item" onClick={() => audioInputRef.current?.click()}><FileAudio size={17} /> Choose audio files</button>
           <div className="sidebar-bottom">
             <div className="sidebar-tip-icon"><CircleHelp size={17} /></div>
             <strong>Made for live cues</strong>
@@ -796,7 +792,7 @@ export default function MusicDirector() {
             <div>
               <div className="eyebrow"><span className="eyebrow-line" /> YOUR PERFORMANCE WORKSPACE</div>
               <h1>Good to have you <em>on cue.</em></h1>
-              <p>Everything you need to run music smoothly, from first note to final fade.</p>
+              <p>Play your music, manage cues, and keep the show moving.</p>
             </div>
             <button className="button button-primary heading-import" type="button" onClick={importFolder} disabled={isImporting}>
               {isImporting ? <Activity className="spin" size={17} /> : <FolderOpen size={17} />}
@@ -860,20 +856,26 @@ export default function MusicDirector() {
               </div>
             </div>
 
-            <div className="right-stack">
-              <section className="control-card fade-card">
-                <div className="card-heading"><div><div className="card-kicker">DYNAMICS</div><h3>Fade controls</h3></div><div className="heading-icon"><SlidersHorizontal size={17} /></div></div>
+            <div className="right-stack simple-controls">
+              <section className="control-card quick-controls">
+                <div className="card-heading"><div><div className="card-kicker">QUICK ACTION</div><h3>Fade out music</h3></div><div className="heading-icon"><Waves size={17} /></div></div>
+                <p className="simple-control-hint">End the current track smoothly.</p>
+                <button className="fade-out-action" type="button" onClick={fadeOutAndStop} disabled={!isPlaying}><Waves size={15} /> Fade out & stop <span>F</span></button>
+                <details className="advanced-controls">
+                  <summary>More controls <ChevronDown size={15} /></summary>
+                  <div className="advanced-control-content">
+                    <div className="card-kicker">FADE SETTINGS</div>
                 <div className="fade-control-row"><div className="fade-icon fade-in-icon"><AudioWaveform size={16} /></div><div className="fade-control-content"><div className="range-heading"><label htmlFor="fade-in">Fade in</label><strong>{fadeInSeconds.toFixed(1)}s</strong></div><input id="fade-in" type="range" min="0" max="8" step="0.5" value={fadeInSeconds} onChange={(event) => setFadeInSeconds(Number(event.target.value))} style={{ '--range-progress': `${(fadeInSeconds / 8) * 100}%` } as CSSProperties} /></div></div>
                 <div className="fade-control-row"><div className="fade-icon fade-out-icon"><Waves size={16} /></div><div className="fade-control-content"><div className="range-heading"><label htmlFor="fade-out">Fade out</label><strong>{fadeOutSeconds.toFixed(1)}s</strong></div><input id="fade-out" type="range" min="0.5" max="12" step="0.5" value={fadeOutSeconds} onChange={(event) => setFadeOutSeconds(Number(event.target.value))} style={{ '--range-progress': `${(fadeOutSeconds / 12) * 100}%` } as CSSProperties} /></div></div>
                 <div className="fade-control-row"><div className="fade-icon crossfade-icon"><Activity size={16} /></div><div className="fade-control-content"><div className="range-heading"><label htmlFor="crossfade">Crossfade</label><strong>{crossfadeSeconds.toFixed(1)}s</strong></div><input id="crossfade" type="range" min="0" max="10" step="0.5" value={crossfadeSeconds} onChange={(event) => setCrossfadeSeconds(Number(event.target.value))} style={{ '--range-progress': `${(crossfadeSeconds / 10) * 100}%` } as CSSProperties} /></div></div>
-                <button className="fade-out-action" type="button" onClick={fadeOutAndStop} disabled={!isPlaying}><Waves size={15} /> Fade out & stop <span>F</span></button>
-              </section>
-
-              <section className="control-card tempo-card" id="tempo">
-                <div className="card-heading"><div><div className="card-kicker">TIMEKEEPER</div><h3>Tempo & beat</h3></div><div className="heading-icon tempo-heading-icon"><Timer size={17} /></div></div>
-                <div className="tempo-display"><div><strong>{bpm}</strong><span>BPM</span></div><div className="tempo-meter"><div className={`tempo-beat ${metronomeOn ? 'beat-active' : ''}`} /><div className={`tempo-beat ${metronomeOn ? 'beat-active delay-one' : ''}`} /><div className={`tempo-beat ${metronomeOn ? 'beat-active delay-two' : ''}`} /><div className={`tempo-beat ${metronomeOn ? 'beat-active delay-three' : ''}`} /></div></div>
-                <input aria-label="Tempo in beats per minute" className="tempo-slider" type="range" min="40" max="220" step="1" value={bpm} onChange={(event) => setBpm(Number(event.target.value))} style={{ '--range-progress': `${((bpm - 40) / 180) * 100}%` } as CSSProperties} />
-                <div className="tempo-actions"><button type="button" className="tap-button" onClick={tapTempo} data-flash={tapFlash}>TAP TEMPO</button><button type="button" className={`metronome-button ${metronomeOn ? 'metronome-on' : ''}`} onClick={() => void toggleMetronome()}>{metronomeOn ? <VolumeX size={15} /> : <Volume2 size={15} />}{metronomeOn ? 'Stop click' : 'Start click'}</button></div>
+                  </div>
+                  <div className="advanced-tempo">                    <section className="control-card tempo-card" id="tempo">
+                      <div className="card-heading"><div><div className="card-kicker">TIMEKEEPER</div><h3>Tempo & beat</h3></div><div className="heading-icon tempo-heading-icon"><Timer size={17} /></div></div>
+                      <div className="tempo-display"><div><strong>{bpm}</strong><span>BPM</span></div><div className="tempo-meter"><div className={`tempo-beat ${metronomeOn ? 'beat-active' : ''}`} /><div className={`tempo-beat ${metronomeOn ? 'beat-active delay-one' : ''}`} /><div className={`tempo-beat ${metronomeOn ? 'beat-active delay-two' : ''}`} /><div className={`tempo-beat ${metronomeOn ? 'beat-active delay-three' : ''}`} /></div></div>
+                      <input aria-label="Tempo in beats per minute" className="tempo-slider" type="range" min="40" max="220" step="1" value={bpm} onChange={(event) => setBpm(Number(event.target.value))} style={{ '--range-progress': `${((bpm - 40) / 180) * 100}%` } as CSSProperties} />
+                      <div className="tempo-actions"><button type="button" className="tap-button" onClick={tapTempo} data-flash={tapFlash}>TAP TEMPO</button><button type="button" className={`metronome-button ${metronomeOn ? 'metronome-on' : ''}`} onClick={() => void toggleMetronome()}>{metronomeOn ? <VolumeX size={15} /> : <Volume2 size={15} />}{metronomeOn ? 'Stop click' : 'Start click'}</button></div>
+                    </section></div>
+                </details>
               </section>
             </div>
           </section>
