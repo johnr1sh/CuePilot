@@ -4,6 +4,7 @@ import {
   Activity,
   AudioWaveform,
   BadgeCheck,
+  Check,
   ChevronDown,
   ChevronUp,
   CircleStop,
@@ -216,17 +217,20 @@ export default function MusicDirector() {
     [tracks, currentTrackId],
   );
 
-  const queuePreview = useMemo(() => {
-    if (!queueOrder.length) return [];
+  const sequenceItems = useMemo(() => {
     const currentIndex = queueOrder.indexOf(currentTrackId);
-    const upcomingIds = currentIndex < 0
-      ? queueOrder
-      : repeatLibrary
-        ? [...queueOrder.slice(currentIndex + 1), ...queueOrder.slice(0, currentIndex)]
-        : queueOrder.slice(currentIndex + 1);
     const byId = new Map(tracks.map((track) => [track.id, track]));
-    return upcomingIds.map((id) => byId.get(id)).filter((track): track is AudioTrack => Boolean(track));
-  }, [queueOrder, tracks, currentTrackId, repeatLibrary]);
+    return queueOrder
+      .map((id, index) => {
+        const track = byId.get(id);
+        if (!track) return null;
+        const status = id === currentTrackId
+          ? isPlaying ? 'playing' : currentTime > 0 ? 'paused' : 'ready'
+          : currentIndex >= 0 && index < currentIndex ? 'done' : 'upcoming';
+        return { track, index, status };
+      })
+      .filter((item): item is NonNullable<typeof item> => item !== null);
+  }, [queueOrder, tracks, currentTrackId, isPlaying, currentTime]);
 
   const filteredTracks = useMemo(() => {
     const query = searchQuery.trim().toLowerCase();
@@ -428,17 +432,25 @@ export default function MusicDirector() {
     if (!trackId || trackId === currentId) return;
 
     const currentIndex = order.indexOf(currentId);
-    const withoutSelected = order.filter((id) => id !== trackId);
-    const insertionIndex = currentId && currentIndex >= 0
-      ? Math.min(currentIndex + 1, withoutSelected.length)
-      : 0;
+    if (!currentId || currentIndex < 0) {
+      const nextOrder = [trackId, ...order.filter((id) => id !== trackId)];
+      queueOrderRef.current = nextOrder;
+      setQueueOrder(nextOrder);
+      return;
+    }
 
-    // Selecting an upcoming item only moves that item to the front of the upcoming queue.
-    // Every other item keeps its relative order, including tracks before the selected item.
-    withoutSelected.splice(insertionIndex, 0, trackId);
+    const completed = order.slice(0, currentIndex).filter((id) => id !== trackId);
+    const upcoming = order.slice(currentIndex + 1).filter((id) => id !== trackId);
+    const playedSeconds = playbackClockElapsed(playbackClockRef.current);
 
-    queueOrderRef.current = withoutSelected;
-    setQueueOrder(withoutSelected);
+    // Keep every other cue in its original relative order. If the interrupted track
+    // has played for under a minute, return it immediately after the selected cue.
+    const nextOrder = playedSeconds < QUEUE_CONSUME_THRESHOLD_SECONDS
+      ? [...completed, trackId, currentId, ...upcoming]
+      : [...completed, currentId, trackId, ...upcoming];
+
+    queueOrderRef.current = nextOrder;
+    setQueueOrder(nextOrder);
   }, []);
 
   const playQueuedTrack = useCallback(async (trackId: string) => {
@@ -1219,35 +1231,49 @@ export default function MusicDirector() {
               </div>
             </div>
 
-            <aside className="queue-panel" aria-label="Music queue">
+            <aside className="queue-panel" aria-label="Music sequence">
               <div className="queue-panel-heading">
-                <h3>Up next</h3>
-                {queuePreview.length > 0 && <span className="queue-count">{queuePreview.length}</span>}
+                <h3>Sequence</h3>
+                {sequenceItems.length > 0 && <span className="queue-count">{sequenceItems.length}</span>}
               </div>
-              {queuePreview.length > 0 ? (
-                <div className="queue-list" onDragOver={(event) => event.preventDefault()} onDrop={(event) => {
+              {sequenceItems.length > 0 ? (
+                <div className="queue-list sequence-list" onDragOver={(event) => event.preventDefault()} onDrop={(event) => {
                   event.preventDefault();
                   const draggedId = event.dataTransfer.getData('text/plain') || draggedTrackIdRef.current;
                   if (draggedId) moveTrackToEnd(draggedId);
                   draggedTrackIdRef.current = '';
                 }}>
-                  {queuePreview.map((track, index) => (
-                    <div className="queue-item" key={track.id} draggable onDragStart={(event) => handleTrackDragStart(event, track.id)} onDragOver={(event) => event.preventDefault()} onDrop={(event) => handleTrackDrop(event, track.id)}>
-                      <span className="queue-item-number">{String(index + 1).padStart(2, '0')}</span>
-                      <button className="queue-item-main" type="button" onClick={() => void playQueuedTrack(track.id)}>
-                        <span className="queue-item-copy"><strong>{track.name}</strong><small>{track.artist || track.fileName}</small></span>
-                        <Play size={15} className="queue-item-play" />
+                  {sequenceItems.map(({ track, index, status }) => (
+                    <div
+                      className={`sequence-item sequence-item-${status}`}
+                      key={track.id}
+                      draggable={status === 'upcoming'}
+                      onDragStart={(event) => handleTrackDragStart(event, track.id)}
+                      onDragOver={(event) => { if (status === 'upcoming') event.preventDefault(); }}
+                      onDrop={(event) => { if (status === 'upcoming') handleTrackDrop(event, track.id); }}
+                    >
+                      <span className="sequence-item-marker" aria-hidden="true">
+                        {status === 'done' ? <Check size={14} /> : status === 'playing' ? <AudioWaveform size={14} /> : String(index + 1).padStart(2, '0')}
+                      </span>
+                      <button className="sequence-item-main" type="button" onClick={() => track.id === currentTrackId ? void togglePlay() : void playQueuedTrack(track.id)}>
+                        <span className="sequence-item-copy">
+                          <strong>{track.name}</strong>
+                          <small>{track.artist || track.fileName}</small>
+                        </span>
+                        <span className={`sequence-item-status sequence-item-status-${status}`}>
+                          {status === 'playing' ? 'Now playing' : status === 'done' ? 'Done' : status === 'paused' ? 'Paused' : status === 'ready' ? 'Ready' : 'Up next'}
+                        </span>
                       </button>
                       <button className={`queue-bumper-button ${bumperTrackIds.has(track.id) ? 'is-bumper' : ''}`} type="button" aria-label={bumperTrackIds.has(track.id) ? `Remove bumper mark from ${track.name}` : `Mark ${track.name} as bumper music`} aria-pressed={bumperTrackIds.has(track.id)} title={bumperTrackIds.has(track.id) ? 'Bumper music' : 'Mark as bumper music'} onClick={() => toggleBumperTrack(track.id)}><RadioTower size={15} /></button>
-                      <span className="queue-drag-handle" aria-hidden="true"><GripVertical size={16} /></span>
+                      {status === 'upcoming' ? <span className="queue-drag-handle" aria-hidden="true"><GripVertical size={16} /></span> : <span className="queue-drag-placeholder" aria-hidden="true" />}
                     </div>
                   ))}
                 </div>
               ) : (
                 <div className="queue-empty">
                   <ListMusic size={25} />
-                  <strong>{tracks.length ? 'You’re all caught up' : 'Your queue is empty'}</strong>
-                  <span>{tracks.length ? 'Add more tracks or enable repeat to keep the music going.' : 'Add music to build your play order.'}</span>
+                  <strong>{tracks.length ? 'No sequence yet' : 'Your sequence is empty'}</strong>
+                  <span>{tracks.length ? 'Choose a track from your library to begin.' : 'Add music to build your sequence.'}</span>
                 </div>
               )}
               <div className="queue-panel-footer">
