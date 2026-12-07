@@ -1038,6 +1038,18 @@ export default function MusicDirector() {
     setCurrentTime(value);
   };
 
+  const handleAudioPlay = (deck: number) => {
+    if (deck !== activeDeckRef.current) return;
+    startPlaybackClock(playbackClockRef.current);
+    setIsPlaying(true);
+  };
+
+  const handleAudioPause = (deck: number) => {
+    if (deck !== activeDeckRef.current) return;
+    pausePlaybackClock(playbackClockRef.current);
+    setIsPlaying(false);
+  };
+
   const handleTimeUpdate = (deck: number) => {
     if (deck !== activeDeckRef.current) return;
     const audio = audioRefs.current[deck];
@@ -1338,8 +1350,8 @@ export default function MusicDirector() {
 
       <input ref={audioInputRef} className="visually-hidden" type="file" accept="audio/*,.mp3,.wav,.m4a,.aac,.flac,.ogg,.opus,.aiff,.wma" multiple onChange={(event) => { if (event.target.files) importAudioFiles(event.target.files); event.target.value = ''; }} />
       <input ref={(element) => { folderInputRef.current = element; if (element) { element.setAttribute('webkitdirectory', ''); element.setAttribute('directory', ''); } }} className="visually-hidden" type="file" multiple accept="audio/*,.mp3,.wav,.m4a,.aac,.flac,.ogg,.opus,.aiff,.wma" onChange={(event) => { if (event.target.files) importAudioFiles(event.target.files); event.target.value = ''; }} />
-      <audio ref={(element) => { audioRefs.current[0] = element; }} preload="metadata" onTimeUpdate={() => handleTimeUpdate(0)} onLoadedMetadata={() => deckTrackIdsRef.current[0] && handleMetadata(0, deckTrackIdsRef.current[0])} onEnded={() => { if (activeDeckRef.current === 0) { pausePlaybackClock(playbackClockRef.current); void playNext(true); } }} className="audio-engine" />
-      <audio ref={(element) => { audioRefs.current[1] = element; }} preload="metadata" onTimeUpdate={() => handleTimeUpdate(1)} onLoadedMetadata={() => deckTrackIdsRef.current[1] && handleMetadata(1, deckTrackIdsRef.current[1])} onEnded={() => { if (activeDeckRef.current === 1) { pausePlaybackClock(playbackClockRef.current); void playNext(true); } }} className="audio-engine" />
+      <audio ref={(element) => { audioRefs.current[0] = element; }} preload="metadata" onPlay={() => handleAudioPlay(0)} onPause={() => handleAudioPause(0)} onTimeUpdate={() => handleTimeUpdate(0)} onLoadedMetadata={() => deckTrackIdsRef.current[0] && handleMetadata(0, deckTrackIdsRef.current[0])} onEnded={() => { if (activeDeckRef.current === 0) { pausePlaybackClock(playbackClockRef.current); void playNext(true); } }} className="audio-engine" />
+      <audio ref={(element) => { audioRefs.current[1] = element; }} preload="metadata" onPlay={() => handleAudioPlay(1)} onPause={() => handleAudioPause(1)} onTimeUpdate={() => handleTimeUpdate(1)} onLoadedMetadata={() => deckTrackIdsRef.current[1] && handleMetadata(1, deckTrackIdsRef.current[1])} onEnded={() => { if (activeDeckRef.current === 1) { pausePlaybackClock(playbackClockRef.current); void playNext(true); } }} className="audio-engine" />
     </div>
   );
 }
