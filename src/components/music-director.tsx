@@ -54,6 +54,7 @@ type SavedLibraryState = {
   bumperTrackIds?: string[];
   masterVolume?: number;
   playbackRate?: number;
+  playbackHistoryIds?: string[];
   fadeInSeconds?: number;
   fadeOutSeconds?: number;
   crossfadeSeconds?: number;
@@ -123,6 +124,8 @@ export default function MusicDirector() {
   const tracksRef = useRef<AudioTrack[]>([]);
   const trackUrlsRef = useRef<string[]>([]);
   const currentTrackIdRef = useRef('');
+  const playbackHistoryRef = useRef<string[]>([]);
+  const lastPlaybackSecondsRef = useRef(0);
   const deckTrackIdsRef = useRef(['', '']);
   const activeDeckRef = useRef(0);
   const folderInputRef = useRef<HTMLInputElement>(null);
@@ -335,9 +338,14 @@ export default function MusicDirector() {
   }, [masterVolume]);
 
   const updateCurrentTrack = useCallback((trackId: string) => {
+    const previousId = currentTrackIdRef.current;
+    if (previousId && previousId !== trackId && tracksRef.current.some((track) => track.id === previousId)) {
+      playbackHistoryRef.current = [...playbackHistoryRef.current.filter((id) => id !== trackId), previousId].slice(-100);
+    }
     currentTrackIdRef.current = trackId;
     setCurrentTrackId(trackId);
     setCurrentTime(0);
+    lastPlaybackSecondsRef.current = 0;
     const track = tracksRef.current.find((item) => item.id === trackId);
     setDuration(track?.duration ?? 0);
   }, []);
@@ -364,6 +372,7 @@ export default function MusicDirector() {
       audio.playbackRate = playbackRate;
       audio.loop = loopTrack;
       audio.currentTime = 0;
+      lastPlaybackSecondsRef.current = 0;
       if (!hasGraph) audio.volume = options?.fadeIn === false ? masterVolume / 100 : 0;
       if (hasGraph) {
         setDeckGain(deck, options?.fadeIn === false ? 1 : 0, 0);
@@ -404,7 +413,11 @@ export default function MusicDirector() {
     } else {
       const history = order.slice(0, currentIndex);
       const currentAudio = audioRefs.current[activeDeckRef.current];
-      const playedSeconds = Number.isFinite(currentAudio?.currentTime) ? currentAudio!.currentTime : currentTime;
+      const playedSeconds = Math.max(
+        Number.isFinite(currentAudio?.currentTime) ? currentAudio!.currentTime : 0,
+        lastPlaybackSecondsRef.current,
+        currentTime,
+      );
       const upcoming = order.slice(currentIndex + 1).filter((id) => id !== trackId);
 
       if (targetIndex > currentIndex) {
@@ -588,13 +601,16 @@ export default function MusicDirector() {
     const audio = audioRefs.current[activeDeckRef.current];
     if (audio && audio.currentTime > 3) {
       audio.currentTime = 0;
+      lastPlaybackSecondsRef.current = 0;
       setCurrentTime(0);
       return;
     }
+
     const order = queueOrderRef.current;
     const currentIndex = order.indexOf(currentTrackIdRef.current);
     const previousIndex = currentIndex > 0 ? currentIndex - 1 : repeatLibrary ? order.length - 1 : -1;
-    const previousId = previousIndex >= 0 ? order[previousIndex] : '';
+    const fallbackId = previousIndex >= 0 ? order[previousIndex] : '';
+    const previousId = playbackHistoryRef.current.pop() ?? fallbackId;
     const previous = tracksRef.current.find((track) => track.id === previousId);
     if (previous) {
       prepareQueueSelection(previous.id);
@@ -813,6 +829,9 @@ export default function MusicDirector() {
       if (cancelled) return;
       const availableIds = tracksRef.current.map((track) => track.id);
       const available = new Set(availableIds);
+      playbackHistoryRef.current = Array.isArray(saved.playbackHistoryIds)
+        ? saved.playbackHistoryIds.filter((id): id is string => typeof id === 'string' && available.has(id)).slice(-100)
+        : [];
       const preferredOrder = Array.isArray(saved.queueOrder)
         ? saved.queueOrder.filter((id): id is string => typeof id === 'string' && available.has(id))
         : [];
@@ -860,6 +879,7 @@ export default function MusicDirector() {
         queueOrder,
         currentTrackId,
         bumperTrackIds: [...bumperTrackIds],
+        playbackHistoryIds: playbackHistoryRef.current,
         masterVolume,
         playbackRate,
         fadeInSeconds,
@@ -981,6 +1001,7 @@ export default function MusicDirector() {
     const audio = audioRefs.current[deck];
     if (!audio) return;
     setCurrentTime(audio.currentTime || 0);
+    lastPlaybackSecondsRef.current = Math.max(lastPlaybackSecondsRef.current, audio.currentTime || 0);
     if (Number.isFinite(audio.duration) && audio.duration > 0) setDuration(audio.duration);
   };
 
@@ -1015,6 +1036,8 @@ export default function MusicDirector() {
       next.delete(trackId);
       return next;
     });
+    playbackHistoryRef.current = playbackHistoryRef.current.filter((id) => id !== trackId);
+    if (wasCurrent) lastPlaybackSecondsRef.current = 0;
     void removeSavedAudioEntry(trackId).catch(() => notify('The track was removed from this session, but its saved copy could not be deleted.'));
 
     if (wasCurrent) {
