@@ -827,6 +827,7 @@ export default function MusicDirector() {
 
           <section className="player-layout" aria-label="Music player and queue">
             <div className="player-column">
+              <div className="player-console">
               <div className="player-card">
               <div className="player-card-top">
                 <div className="section-kicker"><span className="live-pulse" /> NOW PLAYING</div>
@@ -853,18 +854,18 @@ export default function MusicDirector() {
               </div>
 
               <div className="player-progress">
-                <input className="progress-slider" aria-label="Track position" type="range" min="0" max={duration || 100} step="0.1" value={duration ? Math.min(currentTime, duration) : 0} onChange={(event) => seekTo(Number(event.target.value))} style={{ '--range-progress': `${progress}%` } as CSSProperties} />
+                <input className="progress-slider" aria-label="Track position" type="range" min="0" max={duration || 100} step="0.1" value={duration ? Math.min(currentTime, duration) : 0} onChange={(event) => seekTo(Number(event.target.value))} disabled={!currentTrack || !duration} style={{ '--range-progress': `${progress}%` } as CSSProperties} />
                 <div className="time-labels"><span>{formatDuration(currentTime)}</span><span>{formatDuration(duration)}</span></div>
               </div>
 
               <div className="transport-row">
-                <div className="transport-side"><button className={`subtle-icon-button ${repeatLibrary ? 'icon-selected' : ''}`} type="button" title="Repeat library" onClick={() => setRepeatLibrary((value) => !value)}><ListMusic size={17} /></button><span className="queue-label">{tracks.length ? `${tracks.length} in queue` : 'Queue is empty'}</span></div>
+                <div className="transport-side"><button className={`subtle-icon-button ${repeatLibrary ? 'icon-selected' : ''}`} type="button" title="Repeat library" aria-label="Repeat library" aria-pressed={repeatLibrary} onClick={() => setRepeatLibrary((value) => !value)}><ListMusic size={17} /></button><span className="queue-label">{tracks.length ? `${tracks.length} in queue` : 'Queue is empty'}</span></div>
                 <div className="transport-controls">
-                  <button className="transport-button" type="button" onClick={playPrevious} title="Previous track"><SkipBack size={20} fill="currentColor" /></button>
+                  <button className="transport-button" type="button" onClick={playPrevious} title="Previous track" aria-label="Previous track" disabled={!tracks.length}><SkipBack size={20} fill="currentColor" /></button>
                   <button className="play-button" type="button" onClick={() => void togglePlay()} aria-label={isPlaying ? 'Pause music' : 'Play music'}>{isPlaying ? <Pause size={22} fill="currentColor" /> : <Play size={22} fill="currentColor" />}</button>
-                  <button className="transport-button" type="button" onClick={() => void playNext()} title="Next track"><SkipForward size={20} fill="currentColor" /></button>
+                  <button className="transport-button" type="button" onClick={() => void playNext()} title="Next track" aria-label="Next track" disabled={!tracks.length}><SkipForward size={20} fill="currentColor" /></button>
                 </div>
-                <div className="transport-side transport-side-right"><button className="stop-button" type="button" onClick={stopPlayback} title="Stop and reset"><Square size={13} fill="currentColor" /></button><span className="stop-label">STOP</span></div>
+                <div className="transport-side transport-side-right"><button className="stop-button" type="button" onClick={stopPlayback} title="Stop and reset" aria-label="Stop playback" disabled={!currentTrack}><Square size={13} fill="currentColor" /></button><span className="stop-label">STOP</span></div>
               </div>
 
               <div className="player-bottom-tools">
@@ -909,6 +910,7 @@ export default function MusicDirector() {
                     </section></div>
                 </details>
               </section>
+              </div>
               </div>
             </div>
 
