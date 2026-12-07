@@ -118,3 +118,22 @@
 @media(max-width:900px){.player-column>.player-card{border-radius:13px 13px 0 0}.player-column>.fade-strip{border-radius:0 0 13px 13px}}
 @media(max-width:700px){.player-column>.player-card{padding-bottom:0}.player-column>.fade-strip{padding:13px 16px 14px}.fade-strip-heading{flex-direction:row;align-items:center}.fade-actions{grid-template-columns:1fr 1fr}.fade-action{padding:9px 8px}.fade-timing-grid{grid-template-columns:1fr 1fr;gap:12px}.queue-panel{margin-top:0}}
 @media(max-width:390px){.fade-actions{grid-template-columns:1fr}.fade-timing-grid{grid-template-columns:1fr}}
+
+/* Correct the nested console wrapper so playback and fades render as one component. */
+.player-column{display:block;min-width:0}
+.player-console{min-width:0;overflow:hidden;border:1px solid #e8ece7;border-radius:13px;background:#fff}
+.player-console>.player-card{border:0;border-radius:0;box-shadow:none;padding-bottom:16px}
+.player-console>.fade-strip{margin:0;border:0;border-top:1px solid #edf1ec;border-radius:0;background:#fff;padding:15px 24px 17px}
+.player-console .fade-strip-heading{margin-bottom:10px}
+.player-console .fade-actions{gap:9px}
+.player-console .fade-action{min-height:48px}
+.player-console .fade-timing-grid{margin-top:12px;padding-top:12px}
+.player-console .advanced-controls{margin-top:11px}
+.player-console .advanced-tempo{margin-top:12px}
+.player-layout{grid-template-columns:minmax(0,1fr) 300px;gap:16px;align-items:stretch}
+.queue-panel{height:100%;min-height:380px}
+.transport-button:disabled,.stop-button:disabled{opacity:.35;cursor:not-allowed}
+.progress-slider:disabled{opacity:.45;cursor:not-allowed}
+@media(max-width:900px){.player-layout{grid-template-columns:minmax(0,1fr)}.queue-panel{height:auto;min-height:0}.queue-list{max-height:300px}}
+@media(max-width:700px){.player-console>.player-card{padding:16px 15px 14px}.player-console>.fade-strip{padding:13px 15px 14px}.player-console .fade-actions{grid-template-columns:1fr 1fr}.player-console .fade-action{min-height:46px;padding:9px 8px}.player-layout{gap:12px}}
+@media(max-width:390px){.player-console .fade-actions{grid-template-columns:1fr}.player-console .fade-timing-grid{grid-template-columns:1fr}}
