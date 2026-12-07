@@ -108,6 +108,14 @@ export default function MusicDirector() {
     [tracks, currentTrackId],
   );
 
+  const queuePreview = useMemo(() => {
+    if (!tracks.length) return [];
+    const currentIndex = tracks.findIndex((track) => track.id === currentTrackId);
+    if (currentIndex < 0) return tracks;
+    const upcoming = tracks.slice(currentIndex + 1);
+    return repeatLibrary ? [...tracks.slice(currentIndex), ...tracks.slice(0, currentIndex)] : [tracks[currentIndex], ...upcoming];
+  }, [tracks, currentTrackId, repeatLibrary]);
+
   const filteredTracks = useMemo(() => {
     const query = searchQuery.trim().toLowerCase();
     if (!query) return tracks;
@@ -337,6 +345,17 @@ export default function MusicDirector() {
       fadeStopTimerRef.current = null;
     }, fadeOutSeconds * 1000 + 80);
   }, [fadeOutSeconds, setDeckGain]);
+
+  const startFadeIn = useCallback(() => {
+    const deck = activeDeckRef.current;
+    const audio = audioRefs.current[deck];
+    if (!audio) return;
+    if (audio.paused) {
+      void togglePlay();
+      return;
+    }
+    setDeckGain(deck, 1, fadeInSeconds);
+  }, [fadeInSeconds, setDeckGain, togglePlay]);
 
   const crossfadeTo = useCallback(
     async (trackId: string) => {
@@ -658,10 +677,7 @@ export default function MusicDirector() {
       } else if (key === 'f' || key === 'o') {
         fadeOutAndStop();
       } else if (key === 'i') {
-        const deck = activeDeckRef.current;
-        const audio = audioRefs.current[deck];
-        if (audio?.paused) void togglePlay();
-        else setDeckGain(deck, 1, fadeInSeconds);
+        startFadeIn();
       } else if (key === 'm') {
         changeVolume(masterVolume > 0 ? 0 : lastAudibleVolumeRef.current);
       } else if (key === '+' || key === '=') {
@@ -676,7 +692,7 @@ export default function MusicDirector() {
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [changeVolume, cueSlots, fadeInSeconds, fadeOutAndStop, masterVolume, playNext, setDeckGain, stopPlayback, toggleCue, togglePlay]);
+  }, [changeVolume, cueSlots, fadeOutAndStop, masterVolume, playNext, startFadeIn, stopPlayback, toggleCue, togglePlay]);
 
   useEffect(() => {
     if (!metronomeOn) return;
@@ -809,8 +825,9 @@ export default function MusicDirector() {
             </div>
           )}
 
-          <section className="player-layout" aria-label="Music player">
-            <div className="player-card">
+          <section className="player-layout" aria-label="Music player and queue">
+            <div className="player-column">
+              <div className="player-card">
               <div className="player-card-top">
                 <div className="section-kicker"><span className="live-pulse" /> NOW PLAYING</div>
                 <div className="player-top-right"><span className="quality-chip"><Waves size={13} /> LOCAL AUDIO</span><button className="subtle-icon-button" type="button" title="Repeat current track" onClick={() => setLoopTrack((value) => !value)} aria-pressed={loopTrack}><Repeat2 size={17} className={loopTrack ? 'icon-selected' : ''} /></button></div>
@@ -854,22 +871,39 @@ export default function MusicDirector() {
                 <div className="volume-control"><Volume2 size={16} /><input aria-label="Master volume" type="range" min="0" max="100" value={masterVolume} onChange={(event) => changeVolume(Number(event.target.value))} style={{ '--range-progress': `${masterVolume}%` } as CSSProperties} /><span>{masterVolume}%</span></div>
                 <div className="speed-control"><span>SPEED</span><select value={playbackRate} onChange={(event) => changePlaybackRate(Number(event.target.value))} aria-label="Playback speed"><option value="0.75">0.75×</option><option value="0.9">0.90×</option><option value="1">1.00×</option><option value="1.1">1.10×</option><option value="1.25">1.25×</option><option value="1.5">1.50×</option></select></div>
               </div>
-            </div>
-
-            <div className="right-stack simple-controls">
-              <section className="control-card quick-controls">
-                <div className="card-heading"><div><div className="card-kicker">QUICK ACTION</div><h3>Fade out music</h3></div><div className="heading-icon"><Waves size={17} /></div></div>
-                <p className="simple-control-hint">End the current track smoothly.</p>
-                <button className="fade-out-action" type="button" onClick={fadeOutAndStop} disabled={!isPlaying}><Waves size={15} /> Fade out & stop <span>F</span></button>
-                <details className="advanced-controls">
-                  <summary>More controls <ChevronDown size={15} /></summary>
-                  <div className="advanced-control-content">
-                    <div className="card-kicker">FADE SETTINGS</div>
-                <div className="fade-control-row"><div className="fade-icon fade-in-icon"><AudioWaveform size={16} /></div><div className="fade-control-content"><div className="range-heading"><label htmlFor="fade-in">Fade in</label><strong>{fadeInSeconds.toFixed(1)}s</strong></div><input id="fade-in" type="range" min="0" max="8" step="0.5" value={fadeInSeconds} onChange={(event) => setFadeInSeconds(Number(event.target.value))} style={{ '--range-progress': `${(fadeInSeconds / 8) * 100}%` } as CSSProperties} /></div></div>
-                <div className="fade-control-row"><div className="fade-icon fade-out-icon"><Waves size={16} /></div><div className="fade-control-content"><div className="range-heading"><label htmlFor="fade-out">Fade out</label><strong>{fadeOutSeconds.toFixed(1)}s</strong></div><input id="fade-out" type="range" min="0.5" max="12" step="0.5" value={fadeOutSeconds} onChange={(event) => setFadeOutSeconds(Number(event.target.value))} style={{ '--range-progress': `${(fadeOutSeconds / 12) * 100}%` } as CSSProperties} /></div></div>
-                <div className="fade-control-row"><div className="fade-icon crossfade-icon"><Activity size={16} /></div><div className="fade-control-content"><div className="range-heading"><label htmlFor="crossfade">Crossfade</label><strong>{crossfadeSeconds.toFixed(1)}s</strong></div><input id="crossfade" type="range" min="0" max="10" step="0.5" value={crossfadeSeconds} onChange={(event) => setCrossfadeSeconds(Number(event.target.value))} style={{ '--range-progress': `${(crossfadeSeconds / 10) * 100}%` } as CSSProperties} /></div></div>
+              </div>
+              <section className="fade-strip" aria-label="Fade controls">
+                <div className="fade-strip-heading">
+                  <div><span className="card-kicker">LIVE CONTROLS</span><h3>Start or end a fade</h3></div>
+                  <span className="fade-strip-note">Quick controls for smooth transitions</span>
+                </div>
+                <div className="fade-actions">
+                  <button className="fade-action fade-start" type="button" onClick={startFadeIn} disabled={!currentTrack}>
+                    <AudioWaveform size={17} /><span><strong>Fade in</strong><small>Bring the music up</small></span><kbd>I</kbd>
+                  </button>
+                  <button className="fade-action fade-end" type="button" onClick={fadeOutAndStop} disabled={!isPlaying}>
+                    <Waves size={17} /><span><strong>Fade out & stop</strong><small>End the current track</small></span><kbd>F</kbd>
+                  </button>
+                </div>
+                <div className="fade-timing-grid">
+                  <div className="fade-timing-item">
+                    <div className="range-heading"><label htmlFor="fade-in">Fade in time</label><strong>{fadeInSeconds.toFixed(1)}s</strong></div>
+                    <input id="fade-in" type="range" min="0" max="8" step="0.5" value={fadeInSeconds} onChange={(event) => setFadeInSeconds(Number(event.target.value))} style={{ '--range-progress': `${(fadeInSeconds / 8) * 100}%` } as CSSProperties} />
                   </div>
-                  <div className="advanced-tempo">                    <section className="control-card tempo-card" id="tempo">
+                  <div className="fade-timing-item">
+                    <div className="range-heading"><label htmlFor="fade-out">Fade out time</label><strong>{fadeOutSeconds.toFixed(1)}s</strong></div>
+                    <input id="fade-out" type="range" min="0.5" max="12" step="0.5" value={fadeOutSeconds} onChange={(event) => setFadeOutSeconds(Number(event.target.value))} style={{ '--range-progress': `${(fadeOutSeconds / 12) * 100}%` } as CSSProperties} />
+                  </div>
+                </div>
+                <details className="advanced-controls">
+                  <summary>Advanced controls <ChevronDown size={15} /></summary>
+                  <div className="advanced-control-content">
+                    <div className="fade-timing-item">
+                      <div className="range-heading"><label htmlFor="crossfade">Crossfade between tracks</label><strong>{crossfadeSeconds.toFixed(1)}s</strong></div>
+                      <input id="crossfade" type="range" min="0" max="10" step="0.5" value={crossfadeSeconds} onChange={(event) => setCrossfadeSeconds(Number(event.target.value))} style={{ '--range-progress': `${(crossfadeSeconds / 10) * 100}%` } as CSSProperties} />
+                    </div>
+                  </div>
+                  <div className="advanced-tempo"><section className="control-card tempo-card" id="tempo">
                       <div className="card-heading"><div><div className="card-kicker">TIMEKEEPER</div><h3>Tempo & beat</h3></div><div className="heading-icon tempo-heading-icon"><Timer size={17} /></div></div>
                       <div className="tempo-display"><div><strong>{bpm}</strong><span>BPM</span></div><div className="tempo-meter"><div className={`tempo-beat ${metronomeOn ? 'beat-active' : ''}`} /><div className={`tempo-beat ${metronomeOn ? 'beat-active delay-one' : ''}`} /><div className={`tempo-beat ${metronomeOn ? 'beat-active delay-two' : ''}`} /><div className={`tempo-beat ${metronomeOn ? 'beat-active delay-three' : ''}`} /></div></div>
                       <input aria-label="Tempo in beats per minute" className="tempo-slider" type="range" min="40" max="220" step="1" value={bpm} onChange={(event) => setBpm(Number(event.target.value))} style={{ '--range-progress': `${((bpm - 40) / 180) * 100}%` } as CSSProperties} />
@@ -878,6 +912,41 @@ export default function MusicDirector() {
                 </details>
               </section>
             </div>
+
+            <aside className="queue-panel" aria-label="Music queue">
+              <div className="queue-panel-heading">
+                <div><span className="card-kicker">PLAY ORDER</span><h3>Up next</h3></div>
+                <span className="queue-count">{queuePreview.length}</span>
+              </div>
+              {currentTrack && (
+                <div className="queue-now-playing">
+                  <span className="queue-playing-indicator"><Activity size={13} /></span>
+                  <div><small>NOW PLAYING</small><strong>{currentTrack.name}</strong><span>{currentTrack.artist || currentTrack.fileName}</span></div>
+                </div>
+              )}
+              {queuePreview.filter((track) => track.id !== currentTrackId).length > 0 ? (
+                <div className="queue-list">
+                  {queuePreview.filter((track) => track.id !== currentTrackId).map((track, index) => (
+                    <button className="queue-item" type="button" key={track.id} onClick={() => void playTrack(track.id)}>
+                      <span className="queue-item-number">{String(index + 1).padStart(2, '0')}</span>
+                      <span className="queue-item-copy"><strong>{track.name}</strong><small>{track.artist || track.fileName}</small></span>
+                      <Play size={15} className="queue-item-play" />
+                    </button>
+                  ))}
+                </div>
+              ) : (
+                <div className="queue-empty">
+                  <ListMusic size={25} />
+                  <strong>{tracks.length ? 'You’re all caught up' : 'Your queue is empty'}</strong>
+                  <span>{tracks.length ? 'Add more tracks to keep the music going.' : 'Add music to build your play order.'}</span>
+                  <button type="button" className="button button-outline" onClick={() => audioInputRef.current?.click()}><Plus size={14} /> Add music</button>
+                </div>
+              )}
+              <div className="queue-panel-footer">
+                <span>{tracks.length} {tracks.length === 1 ? 'track' : 'tracks'} in library</span>
+                <button type="button" onClick={() => document.getElementById('library')?.scrollIntoView({ behavior: 'smooth' })}>Open library <SkipForward size={13} /></button>
+              </div>
+            </aside>
           </section>
 
           <section className="cue-section" id="cues">
