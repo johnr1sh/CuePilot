@@ -5,6 +5,8 @@ import {
   AudioWaveform,
   BadgeCheck,
   ChevronDown,
+  ChevronUp,
+  CircleStop,
   Disc3,
   FolderOpen,
   GripVertical,
@@ -19,7 +21,6 @@ import {
   Search,
   SkipBack,
   SkipForward,
-  Square,
   Timer,
   Volume2,
   VolumeX,
@@ -42,6 +43,54 @@ import { type CSSProperties, type DragEvent, useCallback, useEffect, useMemo, us
 
 function clamp(value: number, min: number, max: number): number {
   return Math.min(max, Math.max(min, value));
+}
+
+type TimingStepperProps = {
+  id: string;
+  label: string;
+  value: number;
+  min: number;
+  max: number;
+  step: number;
+  onChange: (value: number) => void;
+};
+
+function TimingStepper({ id, label, value, min, max, step, onChange }: TimingStepperProps) {
+  const [draft, setDraft] = useState(value.toFixed(1));
+  const inputRef = useRef<HTMLInputElement>(null);
+  const normalize = (next: number) => Number(clamp(Math.round(next / step) * step, min, max).toFixed(2));
+
+  useEffect(() => {
+    if (document.activeElement !== inputRef.current) setDraft(value.toFixed(1));
+  }, [value]);
+
+  const commit = () => {
+    const parsed = Number(draft);
+    if (!draft.trim() || !Number.isFinite(parsed)) {
+      setDraft(value.toFixed(1));
+      return;
+    }
+    const next = normalize(parsed);
+    onChange(next);
+    setDraft(next.toFixed(1));
+  };
+
+  const adjust = (direction: -1 | 1) => {
+    const next = normalize(value + step * direction);
+    onChange(next);
+    setDraft(next.toFixed(1));
+  };
+
+  return (
+    <div className="timing-stepper">
+      <input ref={inputRef} id={id} type="number" inputMode="decimal" aria-label={label} min={min} max={max} step={step} value={draft} onChange={(event) => setDraft(event.currentTarget.value)} onBlur={commit} onKeyDown={(event) => { if (event.key === 'Enter') event.currentTarget.blur(); }} />
+      <div className="timing-stepper-arrows">
+        <button type="button" aria-label={`Increase ${label.toLowerCase()}`} onMouseDown={(event) => event.preventDefault()} onClick={() => adjust(1)} disabled={value >= max}><ChevronUp size={13} /></button>
+        <button type="button" aria-label={`Decrease ${label.toLowerCase()}`} onMouseDown={(event) => event.preventDefault()} onClick={() => adjust(-1)} disabled={value <= min}><ChevronDown size={13} /></button>
+      </div>
+      <span className="timing-stepper-unit">s</span>
+    </div>
+  );
 }
 
 export default function MusicDirector() {
@@ -819,12 +868,12 @@ export default function MusicDirector() {
                   <button className="play-button" type="button" onClick={() => void togglePlay()} aria-label={isPlaying ? 'Pause music' : 'Play music'}>{isPlaying ? <Pause size={22} fill="currentColor" /> : <Play size={22} fill="currentColor" />}</button>
                   <button className="transport-button" type="button" onClick={() => void playNext()} title="Next track" aria-label="Next track" disabled={!tracks.length}><SkipForward size={20} fill="currentColor" /></button>
                 </div>
-                <div className="transport-side transport-side-right"><button className="stop-button" type="button" onClick={stopPlayback} title="Stop and reset" aria-label="Stop playback" disabled={!currentTrack}><Square size={13} fill="currentColor" /></button><span className="stop-label">STOP</span></div>
+                <div className="transport-side transport-side-right"><button className="stop-button" type="button" onClick={stopPlayback} title="Stop playback" aria-label="Stop playback" disabled={!currentTrack}><CircleStop size={19} strokeWidth={2.1} /><span>Stop</span></button></div>
               </div>
 
               <div className="player-bottom-tools">
-                <div className="volume-control"><Volume2 size={16} /><input aria-label="Master volume" type="range" min="0" max="100" value={masterVolume} onChange={(event) => changeVolume(Number(event.target.value))} style={{ '--range-progress': `${masterVolume}%` } as CSSProperties} /><span>{masterVolume}%</span></div>
-                <div className="speed-control"><span>SPEED</span><select value={playbackRate} onChange={(event) => changePlaybackRate(Number(event.target.value))} aria-label="Playback speed"><option value="0.75">0.75×</option><option value="0.9">0.90×</option><option value="1">1.00×</option><option value="1.1">1.10×</option><option value="1.25">1.25×</option><option value="1.5">1.50×</option></select></div>
+                <div className="volume-control"><Volume2 size={17} /><input className="volume-slider" aria-label="Master volume" type="range" min="0" max="100" value={masterVolume} onChange={(event) => changeVolume(Number(event.target.value))} style={{ '--range-progress': `${masterVolume}%` } as CSSProperties} /><span className="volume-value">{masterVolume}%</span></div>
+                <div className="speed-control"><span>Speed</span><select value={playbackRate} onChange={(event) => changePlaybackRate(Number(event.target.value))} aria-label="Playback speed"><option value="0.75">0.75×</option><option value="0.9">0.90×</option><option value="1">1.00×</option><option value="1.1">1.10×</option><option value="1.25">1.25×</option><option value="1.5">1.50×</option></select></div>
               </div>
               <section className="fade-strip" aria-label="Fade controls">
                 <div className="fade-strip-heading"><h3>Fade controls</h3></div>
@@ -838,20 +887,20 @@ export default function MusicDirector() {
                 </div>
                 <div className="fade-timing-grid">
                   <div className="fade-timing-item">
-                    <div className="range-heading"><label htmlFor="fade-in">Fade in time</label><strong>{fadeInSeconds.toFixed(1)}s</strong></div>
-                    <input id="fade-in" type="range" min="0" max="8" step="0.5" value={fadeInSeconds} onChange={(event) => setFadeInSeconds(Number(event.target.value))} style={{ '--range-progress': `${(fadeInSeconds / 8) * 100}%` } as CSSProperties} />
+                    <label className="timing-label" htmlFor="fade-in">Fade in time</label>
+                    <TimingStepper id="fade-in" label="Fade in time" value={fadeInSeconds} min={0} max={8} step={0.5} onChange={setFadeInSeconds} />
                   </div>
                   <div className="fade-timing-item">
-                    <div className="range-heading"><label htmlFor="fade-out">Fade out time</label><strong>{fadeOutSeconds.toFixed(1)}s</strong></div>
-                    <input id="fade-out" type="range" min="0.5" max="12" step="0.5" value={fadeOutSeconds} onChange={(event) => setFadeOutSeconds(Number(event.target.value))} style={{ '--range-progress': `${(fadeOutSeconds / 12) * 100}%` } as CSSProperties} />
+                    <label className="timing-label" htmlFor="fade-out">Fade out time</label>
+                    <TimingStepper id="fade-out" label="Fade out time" value={fadeOutSeconds} min={0.5} max={12} step={0.5} onChange={setFadeOutSeconds} />
                   </div>
                 </div>
                 <details className="advanced-controls">
                   <summary>Advanced controls <ChevronDown size={15} /></summary>
                   <div className="advanced-control-content">
                     <div className="fade-timing-item">
-                      <div className="range-heading"><label htmlFor="crossfade">Crossfade between tracks</label><strong>{crossfadeSeconds.toFixed(1)}s</strong></div>
-                      <input id="crossfade" type="range" min="0" max="10" step="0.5" value={crossfadeSeconds} onChange={(event) => setCrossfadeSeconds(Number(event.target.value))} style={{ '--range-progress': `${(crossfadeSeconds / 10) * 100}%` } as CSSProperties} />
+                      <label className="timing-label" htmlFor="crossfade">Crossfade between tracks</label>
+                      <TimingStepper id="crossfade" label="Crossfade between tracks" value={crossfadeSeconds} min={0} max={10} step={0.5} onChange={setCrossfadeSeconds} />
                     </div>
                   </div>
                   <div className="advanced-tempo"><section className="control-card tempo-card" id="tempo">
