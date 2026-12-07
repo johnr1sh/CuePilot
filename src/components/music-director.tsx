@@ -73,6 +73,7 @@ export default function MusicDirector() {
   const audioInputRef = useRef<HTMLInputElement>(null);
   const savedDirectoryRef = useRef<DirectoryEntry | null>(null);
   const tapTimesRef = useRef<number[]>([]);
+  const lastAudibleVolumeRef = useRef(82);
   const notificationTimerRef = useRef<number | null>(null);
   const fadeStopTimerRef = useRef<number | null>(null);
 
@@ -503,6 +504,7 @@ export default function MusicDirector() {
 
   const changeVolume = useCallback((value: number) => {
     const next = clamp(value, 0, 100);
+    if (next > 0) lastAudibleVolumeRef.current = next;
     setMasterVolume(next);
     if (masterGainRef.current) masterGainRef.current.gain.value = next / 100;
     else audioRefs.current.forEach((audio) => {
@@ -624,33 +626,57 @@ export default function MusicDirector() {
     const onKeyDown = (event: KeyboardEvent) => {
       const target = event.target as HTMLElement | null;
       const tag = target?.tagName?.toLowerCase();
-      if (tag === 'input' || tag === 'textarea' || tag === 'select' || target?.isContentEditable) return;
-      if (event.code === 'Space') {
+      if (
+        event.repeat ||
+        event.altKey ||
+        event.ctrlKey ||
+        event.metaKey ||
+        tag === 'input' ||
+        tag === 'textarea' ||
+        tag === 'select' ||
+        target?.isContentEditable
+      ) return;
+
+      const key = event.key.toLowerCase();
+      if (event.code === 'Space' || key === 'p') {
         event.preventDefault();
         void togglePlay();
       } else if (event.key === 'ArrowRight') {
+        event.preventDefault();
         const audio = audioRefs.current[activeDeckRef.current];
-        if (audio) audio.currentTime = Math.min(audio.duration || 0, audio.currentTime + 5);
+        if (audio) audio.currentTime = Math.min(Number.isFinite(audio.duration) ? audio.duration : audio.currentTime + 5, audio.currentTime + 5);
       } else if (event.key === 'ArrowLeft') {
+        event.preventDefault();
         const audio = audioRefs.current[activeDeckRef.current];
         if (audio) audio.currentTime = Math.max(0, audio.currentTime - 5);
-      } else if (event.key === '/') {
+      } else if (key === '/') {
         event.preventDefault();
         searchInputRef.current?.focus();
-      } else if (/^[1-6]$/.test(event.key)) {
-        const slot = cueSlots[Number(event.key) - 1];
+      } else if (/^[1-6]$/.test(key)) {
+        const slot = cueSlots[Number(key) - 1];
         if (slot) void toggleCue(slot);
-      } else if (event.key.toLowerCase() === 'f') {
+      } else if (key === 'f' || key === 'o') {
         fadeOutAndStop();
-      } else if (event.key.toLowerCase() === 'n') {
+      } else if (key === 'i') {
+        const deck = activeDeckRef.current;
+        const audio = audioRefs.current[deck];
+        if (audio?.paused) void togglePlay();
+        else setDeckGain(deck, 1, fadeInSeconds);
+      } else if (key === 'm') {
+        changeVolume(masterVolume > 0 ? 0 : lastAudibleVolumeRef.current);
+      } else if (key === '+' || key === '=') {
+        changeVolume(masterVolume + 5);
+      } else if (key === '-') {
+        changeVolume(masterVolume - 5);
+      } else if (key === 'n') {
         void playNext();
-      } else if (event.key.toLowerCase() === 's') {
+      } else if (key === 's') {
         stopPlayback();
       }
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [cueSlots, fadeOutAndStop, playNext, stopPlayback, toggleCue, togglePlay]);
+  }, [changeVolume, cueSlots, fadeInSeconds, fadeOutAndStop, masterVolume, playNext, setDeckGain, stopPlayback, toggleCue, togglePlay]);
 
   useEffect(() => {
     if (!metronomeOn) return;
@@ -883,7 +909,7 @@ export default function MusicDirector() {
             <div className="library-footnote"><span><span className="privacy-dot" /> Your music stays on this device</span><span>{tracks.length ? `${tracks.length} audio ${tracks.length === 1 ? 'file' : 'files'} loaded` : 'No audio loaded yet'}</span></div>
           </section>
 
-          <section className="shortcuts-section" id="shortcuts"><div className="shortcuts-title"><Headphones size={17} /><strong>Keyboard shortcuts</strong></div><div className="shortcut-list"><span><kbd>Space</kbd> Play / pause</span><span><kbd>←</kbd> <kbd>→</kbd> Seek 5 seconds</span><span><kbd>1–6</kbd> Fire cue pads</span><span><kbd>/</kbd> Search tracks</span><span><kbd>F</kbd> Fade out</span><span><kbd>N</kbd> Next track</span><span><kbd>S</kbd> Stop</span></div></section>
+          <section className="shortcuts-section" id="shortcuts"><div className="shortcuts-title"><Headphones size={17} /><strong>Keyboard shortcuts</strong></div><div className="shortcut-list"><span><kbd>Space</kbd> / <kbd>P</kbd> Play / pause</span><span><kbd>I</kbd> Fade in</span><span><kbd>F</kbd> / <kbd>O</kbd> Fade out and stop</span><span><kbd>M</kbd> Mute / restore volume</span><span><kbd>+</kbd> / <kbd>−</kbd> Volume up / down</span><span><kbd>←</kbd> <kbd>→</kbd> Seek 5 seconds</span><span><kbd>1–6</kbd> Fire cue pads</span><span><kbd>N</kbd> Next track</span><span><kbd>S</kbd> Stop</span><span><kbd>/</kbd> Search tracks</span></div></section>
           <footer className="footer"><span>CuePilot <span className="footer-dot">·</span> Built for the moments between the music.</span><span>LOCAL-FIRST AUDIO WORKSPACE</span></footer>
         </main>
       </div>
