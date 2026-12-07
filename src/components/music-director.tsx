@@ -439,10 +439,7 @@ export default function MusicDirector() {
       nextOrder = [trackId, ...order.filter((id) => id !== trackId)];
     } else {
       const history = order.slice(0, currentIndex);
-      const currentAudio = audioRefs.current[activeDeckRef.current];
-      const playedSeconds = Math.max(
-        playbackClockElapsed(playbackClockRef.current),
-      );
+      const playedSeconds = playbackClockElapsed(playbackClockRef.current);
       const upcoming = order.slice(currentIndex + 1).filter((id) => id !== trackId);
 
       if (targetIndex > currentIndex) {
@@ -628,9 +625,17 @@ export default function MusicDirector() {
 
       // Manual Next applies the same 60-second rule as selecting a queued item.
       // Natural track endings always count as completed, including short bumper tracks.
-      if (!naturalEnd && !wrapsQueue) prepareQueueSelection(next.id);
-      if (!naturalEnd && isPlaying && crossfadeSeconds > 0) await crossfadeTo(next.id);
-      else await playTrack(next.id, { fadeIn: true });
+      const previousOrder = !naturalEnd && !wrapsQueue ? [...queueOrderRef.current] : null;
+      if (previousOrder) prepareQueueSelection(next.id);
+      if (!naturalEnd && isPlaying && crossfadeSeconds > 0) {
+        const switched = await crossfadeTo(next.id);
+        if (!switched && previousOrder) {
+          queueOrderRef.current = previousOrder;
+          setQueueOrder(previousOrder);
+        }
+      } else {
+        await playTrack(next.id, { fadeIn: true });
+      }
     },
     [crossfadeSeconds, crossfadeTo, isPlaying, playTrack, prepareQueueSelection, repeatLibrary],
   );
