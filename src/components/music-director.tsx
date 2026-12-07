@@ -7,12 +7,14 @@ import {
   ChevronDown,
   Disc3,
   FolderOpen,
+  GripVertical,
   Library,
   Keyboard,
   ListMusic,
   Pause,
   Play,
   Plus,
+  RadioTower,
   Repeat2,
   Search,
   SkipBack,
@@ -64,6 +66,8 @@ export default function MusicDirector() {
   const fadeStopTimerRef = useRef<number | null>(null);
 
   const [tracks, setTracks] = useState<AudioTrack[]>([]);
+  const [bumperTrackIds, setBumperTrackIds] = useState<Set<string>>(() => new Set());
+  const draggedTrackIdRef = useRef('');
   const [currentTrackId, setCurrentTrackId] = useState('');
   const [activeDeck, setActiveDeck] = useState(0);
   const [isPlaying, setIsPlaying] = useState(false);
@@ -736,6 +740,40 @@ export default function MusicDirector() {
     }
   };
 
+  const moveTrackBefore = (draggedId: string, targetId: string) => {
+    if (!draggedId || !targetId || draggedId === targetId) return;
+    const next = [...tracksRef.current];
+    const from = next.findIndex((track) => track.id === draggedId);
+    const to = next.findIndex((track) => track.id === targetId);
+    if (from < 0 || to < 0) return;
+    const [moved] = next.splice(from, 1);
+    next.splice(to, 0, moved);
+    tracksRef.current = next;
+    setTracks(next);
+  };
+
+  const handleTrackDragStart = (event: React.DragEvent, trackId: string) => {
+    draggedTrackIdRef.current = trackId;
+    event.dataTransfer.effectAllowed = 'move';
+    event.dataTransfer.setData('text/plain', trackId);
+  };
+
+  const handleTrackDrop = (event: React.DragEvent, targetId: string) => {
+    event.preventDefault();
+    const draggedId = event.dataTransfer.getData('text/plain') || draggedTrackIdRef.current;
+    moveTrackBefore(draggedId, targetId);
+    draggedTrackIdRef.current = '';
+  };
+
+  const toggleBumperTrack = (trackId: string) => {
+    setBumperTrackIds((current) => {
+      const next = new Set(current);
+      if (next.has(trackId)) next.delete(trackId);
+      else next.add(trackId);
+      return next;
+    });
+  };
+
   const progress = duration > 0 ? clamp((currentTime / duration) * 100, 0, 100) : 0;
 
   return (
@@ -834,13 +872,23 @@ export default function MusicDirector() {
                 {queuePreview.length > 0 && <span className="queue-count">{queuePreview.length}</span>}
               </div>
               {queuePreview.length > 0 ? (
-                <div className="queue-list">
+                <div className="queue-list" onDragOver={(event) => event.preventDefault()} onDrop={(event) => {
+                  event.preventDefault();
+                  const draggedId = event.dataTransfer.getData('text/plain') || draggedTrackIdRef.current;
+                  const last = queuePreview[queuePreview.length - 1];
+                  if (draggedId && last) moveTrackBefore(draggedId, last.id);
+                  draggedTrackIdRef.current = '';
+                }}>
                   {queuePreview.map((track, index) => (
-                    <button className="queue-item" type="button" key={track.id} onClick={() => void playTrack(track.id)}>
+                    <div className="queue-item" key={track.id} draggable onDragStart={(event) => handleTrackDragStart(event, track.id)} onDragOver={(event) => event.preventDefault()} onDrop={(event) => handleTrackDrop(event, track.id)}>
                       <span className="queue-item-number">{String(index + 1).padStart(2, '0')}</span>
-                      <span className="queue-item-copy"><strong>{track.name}</strong><small>{track.artist || track.fileName}</small></span>
-                      <Play size={15} className="queue-item-play" />
-                    </button>
+                      <button className="queue-item-main" type="button" onClick={() => void playTrack(track.id)}>
+                        <span className="queue-item-copy"><strong>{track.name}</strong><small>{track.artist || track.fileName}</small></span>
+                        <Play size={15} className="queue-item-play" />
+                      </button>
+                      <button className={`queue-bumper-button ${bumperTrackIds.has(track.id) ? 'is-bumper' : ''}`} type="button" aria-label={bumperTrackIds.has(track.id) ? `Remove bumper mark from ${track.name}` : `Mark ${track.name} as bumper music`} aria-pressed={bumperTrackIds.has(track.id)} title={bumperTrackIds.has(track.id) ? 'Bumper music' : 'Mark as bumper music'} onClick={() => toggleBumperTrack(track.id)}><RadioTower size={15} /></button>
+                      <span className="queue-drag-handle" aria-hidden="true"><GripVertical size={16} /></span>
+                    </div>
                   ))}
                 </div>
               ) : (
@@ -907,7 +955,7 @@ export default function MusicDirector() {
                   {filteredTracks.map((track, index) => {
                     const active = track.id === currentTrackId;
                     return (
-                      <div key={track.id} className={`library-track-row ${active ? 'library-track-active' : ''}`} role="listitem">
+                      <div key={track.id} className={`library-track-row ${active ? 'library-track-active' : ''}`} role="listitem" draggable onDragStart={(event) => handleTrackDragStart(event, track.id)}>
                         <button className={`library-row-play ${active ? 'library-row-play-active' : ''}`} type="button" onClick={() => active && isPlaying ? void togglePlay() : void playTrack(track.id)} aria-label={active && isPlaying ? `Pause ${track.name}` : `Play ${track.name}`}>
                           {active && isPlaying ? <Pause size={15} fill="currentColor" /> : <Play size={15} fill="currentColor" />}
                         </button>
