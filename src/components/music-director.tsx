@@ -871,11 +871,9 @@ export default function MusicDirector() {
                 <div className="volume-control"><Volume2 size={16} /><input aria-label="Master volume" type="range" min="0" max="100" value={masterVolume} onChange={(event) => changeVolume(Number(event.target.value))} style={{ '--range-progress': `${masterVolume}%` } as CSSProperties} /><span>{masterVolume}%</span></div>
                 <div className="speed-control"><span>SPEED</span><select value={playbackRate} onChange={(event) => changePlaybackRate(Number(event.target.value))} aria-label="Playback speed"><option value="0.75">0.75×</option><option value="0.9">0.90×</option><option value="1">1.00×</option><option value="1.1">1.10×</option><option value="1.25">1.25×</option><option value="1.5">1.50×</option></select></div>
               </div>
-              </div>
               <section className="fade-strip" aria-label="Fade controls">
                 <div className="fade-strip-heading">
-                  <div><span className="card-kicker">LIVE CONTROLS</span><h3>Start or end a fade</h3></div>
-                  <span className="fade-strip-note">Quick controls for smooth transitions</span>
+                  <div><span className="card-kicker">FADE</span><h3>Fade controls</h3></div>
                 </div>
                 <div className="fade-actions">
                   <button className="fade-action fade-start" type="button" onClick={startFadeIn} disabled={!currentTrack}>
@@ -911,11 +909,12 @@ export default function MusicDirector() {
                     </section></div>
                 </details>
               </section>
+              </div>
             </div>
 
             <aside className="queue-panel" aria-label="Music queue">
               <div className="queue-panel-heading">
-                <div><span className="card-kicker">PLAY ORDER</span><h3>Up next</h3></div>
+                <div><span className="card-kicker">QUEUE</span><h3>Up next</h3></div>
                 <span className="queue-count">{queuePreview.length}</span>
               </div>
               {currentTrack && (
