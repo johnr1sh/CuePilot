@@ -339,6 +339,10 @@ export default function MusicDirector() {
 
   const crossfadeTo = useCallback(
     async (trackId: string) => {
+      if (fadeStopTimerRef.current !== null) {
+        window.clearTimeout(fadeStopTimerRef.current);
+        fadeStopTimerRef.current = null;
+      }
       const track = tracksRef.current.find((item) => item.id === trackId);
       if (!track) return;
       const outgoingDeck = activeDeckRef.current;
