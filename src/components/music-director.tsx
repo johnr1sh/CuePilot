@@ -9,6 +9,7 @@ import {
   FileAudio,
   FolderOpen,
   Library,
+  Keyboard,
   ListMusic,
   Pause,
   Play,
@@ -78,6 +79,7 @@ export default function MusicDirector() {
   const [repeatLibrary, setRepeatLibrary] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const [isLibraryOpen, setIsLibraryOpen] = useState(false);
+  const [shortcutsOpen, setShortcutsOpen] = useState(false);
   const [bpm, setBpm] = useState(100);
   const [metronomeOn, setMetronomeOn] = useState(false);
   const [tapFlash, setTapFlash] = useState(false);
@@ -600,8 +602,9 @@ export default function MusicDirector() {
 
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape' && isLibraryOpen) {
+      if (event.key === 'Escape' && (isLibraryOpen || shortcutsOpen)) {
         setIsLibraryOpen(false);
+        setShortcutsOpen(false);
         return;
       }
       const target = event.target as HTMLElement | null;
@@ -651,7 +654,7 @@ export default function MusicDirector() {
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [changeVolume, fadeOutAndStop, isLibraryOpen, masterVolume, playNext, startFadeIn, stopPlayback, togglePlay]);
+  }, [changeVolume, fadeOutAndStop, isLibraryOpen, shortcutsOpen, masterVolume, playNext, startFadeIn, stopPlayback, togglePlay]);
 
   useEffect(() => {
     if (isLibraryOpen) searchInputRef.current?.focus();
@@ -743,6 +746,22 @@ export default function MusicDirector() {
             <div className="player-column">
               <div className="player-console">
               <div className="player-card">
+              <button className="shortcuts-trigger" type="button" aria-label="Show keyboard shortcuts" aria-expanded={shortcutsOpen} aria-controls="keyboard-shortcuts" title="Keyboard shortcuts" onClick={() => setShortcutsOpen((open) => !open)}><Keyboard size={17} /></button>
+              {shortcutsOpen && (
+                <section className="shortcuts-popover" id="keyboard-shortcuts" aria-label="Keyboard shortcuts">
+                  <div className="shortcuts-popover-heading"><strong>Keyboard shortcuts</strong><button type="button" onClick={() => setShortcutsOpen(false)} aria-label="Close shortcuts"><X size={15} /></button></div>
+                  <div className="shortcut-row"><span>Play / pause</span><kbd>Space</kbd><kbd>P</kbd></div>
+                  <div className="shortcut-row"><span>Seek 5 seconds</span><kbd>←</kbd><kbd>→</kbd></div>
+                  <div className="shortcut-row"><span>Next track</span><kbd>N</kbd></div>
+                  <div className="shortcut-row"><span>Stop</span><kbd>S</kbd></div>
+                  <div className="shortcut-row"><span>Fade in</span><kbd>I</kbd></div>
+                  <div className="shortcut-row"><span>Fade out & stop</span><kbd>F</kbd><kbd>O</kbd></div>
+                  <div className="shortcut-row"><span>Mute / unmute</span><kbd>M</kbd></div>
+                  <div className="shortcut-row"><span>Volume</span><kbd>+</kbd><kbd>−</kbd></div>
+                  <div className="shortcut-row"><span>Search library</span><kbd>/</kbd></div>
+                  <p>Shortcuts are disabled while typing in a field.</p>
+                </section>
+              )}
               <div className="console-logo" aria-label="CuePilot">
                 <span className="console-logo-mark"><AudioWaveform size={34} strokeWidth={2.1} /></span>
                 <span className="console-logo-wordmark">cuepilot<span>.</span></span>
