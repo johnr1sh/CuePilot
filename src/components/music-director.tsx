@@ -6,7 +6,6 @@ import {
   BadgeCheck,
   ChevronDown,
   Disc3,
-  FileAudio,
   FolderOpen,
   Library,
   Keyboard,
@@ -790,15 +789,13 @@ export default function MusicDirector() {
                 <div className="speed-control"><span>SPEED</span><select value={playbackRate} onChange={(event) => changePlaybackRate(Number(event.target.value))} aria-label="Playback speed"><option value="0.75">0.75×</option><option value="0.9">0.90×</option><option value="1">1.00×</option><option value="1.1">1.10×</option><option value="1.25">1.25×</option><option value="1.5">1.50×</option></select></div>
               </div>
               <section className="fade-strip" aria-label="Fade controls">
-                <div className="fade-strip-heading">
-                  <div><span className="card-kicker">FADE</span><h3>Fade controls</h3></div>
-                </div>
+                <div className="fade-strip-heading"><h3>Fade controls</h3></div>
                 <div className="fade-actions">
                   <button className="fade-action fade-start" type="button" onClick={startFadeIn} disabled={!currentTrack}>
-                    <AudioWaveform size={17} /><span><strong>Fade in</strong><small>Bring the music up</small></span><kbd>I</kbd>
+                    <AudioWaveform size={17} /><span><strong>Fade in</strong></span>
                   </button>
                   <button className="fade-action fade-end" type="button" onClick={fadeOutAndStop} disabled={!isPlaying}>
-                    <Waves size={17} /><span><strong>Fade out & stop</strong><small>End the current track</small></span><kbd>F</kbd>
+                    <Waves size={17} /><span><strong>Fade out & stop</strong></span>
                   </button>
                 </div>
                 <div className="fade-timing-grid">
@@ -820,7 +817,7 @@ export default function MusicDirector() {
                     </div>
                   </div>
                   <div className="advanced-tempo"><section className="control-card tempo-card" id="tempo">
-                      <div className="card-heading"><div><div className="card-kicker">TIMEKEEPER</div><h3>Tempo & beat</h3></div><div className="heading-icon tempo-heading-icon"><Timer size={17} /></div></div>
+                      <div className="card-heading"><div><h3>Tempo & beat</h3></div><div className="heading-icon tempo-heading-icon"><Timer size={17} /></div></div>
                       <div className="tempo-display"><div><strong>{bpm}</strong><span>BPM</span></div><div className="tempo-meter"><div className={`tempo-beat ${metronomeOn ? 'beat-active' : ''}`} /><div className={`tempo-beat ${metronomeOn ? 'beat-active delay-one' : ''}`} /><div className={`tempo-beat ${metronomeOn ? 'beat-active delay-two' : ''}`} /><div className={`tempo-beat ${metronomeOn ? 'beat-active delay-three' : ''}`} /></div></div>
                       <input aria-label="Tempo in beats per minute" className="tempo-slider" type="range" min="40" max="220" step="1" value={bpm} onChange={(event) => setBpm(Number(event.target.value))} style={{ '--range-progress': `${((bpm - 40) / 180) * 100}%` } as CSSProperties} />
                       <div className="tempo-actions"><button type="button" className="tap-button" onClick={tapTempo} data-flash={tapFlash}>TAP TEMPO</button><button type="button" className={`metronome-button ${metronomeOn ? 'metronome-on' : ''}`} onClick={() => void toggleMetronome()}>{metronomeOn ? <VolumeX size={15} /> : <Volume2 size={15} />}{metronomeOn ? 'Stop click' : 'Start click'}</button></div>
@@ -833,8 +830,8 @@ export default function MusicDirector() {
 
             <aside className="queue-panel" aria-label="Music queue">
               <div className="queue-panel-heading">
-                <div><span className="card-kicker">QUEUE</span><h3>Up next</h3></div>
-                <span className="queue-count">{queuePreview.length}</span>
+                <h3>Up next</h3>
+                {queuePreview.length > 0 && <span className="queue-count">{queuePreview.length}</span>}
               </div>
               {queuePreview.length > 0 ? (
                 <div className="queue-list">
@@ -851,11 +848,10 @@ export default function MusicDirector() {
                   <ListMusic size={25} />
                   <strong>{tracks.length ? 'You’re all caught up' : 'Your queue is empty'}</strong>
                   <span>{tracks.length ? 'Add more tracks or enable repeat to keep the music going.' : 'Add music to build your play order.'}</span>
-                  <button type="button" className="button button-outline" onClick={() => setIsLibraryOpen(true)}><Library size={14} /> Open library</button>
                 </div>
               )}
               <div className="queue-panel-footer">
-                <button type="button" onClick={() => setIsLibraryOpen(true)}><Library size={13} /> Open library <SkipForward size={13} /></button>
+                <button type="button" onClick={() => setIsLibraryOpen(true)}><Library size={13} /> Open library</button>
               </div>
             </aside>
           </section>
@@ -869,7 +865,6 @@ export default function MusicDirector() {
             <section className="library-dialog" role="dialog" aria-modal="true" aria-labelledby="library-dialog-title">
               <header className="library-dialog-header">
                 <div>
-                  <span className="card-kicker">YOUR LOCAL COLLECTION</span>
                   <h2 id="library-dialog-title">Music library <span className="library-count">{tracks.length}</span></h2>
                   <p>Choose a track for the console.</p>
                 </div>
@@ -880,7 +875,6 @@ export default function MusicDirector() {
                 <div className="search-box">
                   <Search size={16} />
                   <input ref={searchInputRef} aria-label="Search music library" placeholder="Search tracks…" value={searchQuery} onChange={(event) => setSearchQuery(event.target.value)} />
-                  <kbd>/</kbd>
                 </div>
                 <div className="library-dialog-actions">
                   <button type="button" className="button button-outline" onClick={importFolder} disabled={isImporting}>
@@ -904,10 +898,6 @@ export default function MusicDirector() {
                   <div className="empty-icon"><Disc3 size={27} /></div>
                   <h3>Your library is waiting</h3>
                   <p>Import a music folder or select audio files to add tracks to the queue.</p>
-                  <div className="empty-actions">
-                    <button className="button button-primary" type="button" onClick={importFolder} disabled={isImporting}><FolderOpen size={15} /> Browse folder</button>
-                    <button className="button button-outline" type="button" onClick={() => audioInputRef.current?.click()}><FileAudio size={15} /> Select audio</button>
-                  </div>
                   <span>MP3 · WAV · M4A · FLAC · AAC · OGG · and more</span>
                 </div>
               ) : filteredTracks.length === 0 ? (
