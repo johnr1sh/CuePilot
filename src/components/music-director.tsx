@@ -427,37 +427,18 @@ export default function MusicDirector() {
     const currentId = currentTrackIdRef.current;
     if (!trackId || trackId === currentId) return;
 
-    let targetIndex = order.indexOf(trackId);
-    if (targetIndex < 0) {
-      order.push(trackId);
-      targetIndex = order.length - 1;
-    }
-
     const currentIndex = order.indexOf(currentId);
-    let nextOrder: string[];
-    if (!currentId || currentIndex < 0) {
-      nextOrder = [trackId, ...order.filter((id) => id !== trackId)];
-    } else {
-      const history = order.slice(0, currentIndex);
-      const playedSeconds = playbackClockElapsed(playbackClockRef.current);
-      const upcoming = order.slice(currentIndex + 1).filter((id) => id !== trackId);
+    const withoutSelected = order.filter((id) => id !== trackId);
+    const insertionIndex = currentId && currentIndex >= 0
+      ? Math.min(currentIndex + 1, withoutSelected.length)
+      : 0;
 
-      if (targetIndex > currentIndex) {
-        // Jumping ahead moves the chosen track to the playhead but keeps skipped items behind it.
-        // A track interrupted before 60 seconds is returned to the queue immediately after the chosen track.
-        nextOrder = playedSeconds < QUEUE_CONSUME_THRESHOLD_SECONDS
-          ? [...history, trackId, currentId, ...upcoming]
-          : [...history, currentId, trackId, ...upcoming];
-      } else {
-        // Replaying an earlier item keeps the interrupted track queued only when it has not reached 60 seconds.
-        nextOrder = playedSeconds < QUEUE_CONSUME_THRESHOLD_SECONDS
-          ? [...history.filter((id) => id !== trackId), trackId, currentId, ...order.slice(currentIndex + 1)]
-          : [...history.filter((id) => id !== trackId), currentId, trackId, ...order.slice(currentIndex + 1)];
-      }
-    }
+    // Selecting an upcoming item only moves that item to the front of the upcoming queue.
+    // Every other item keeps its relative order, including tracks before the selected item.
+    withoutSelected.splice(insertionIndex, 0, trackId);
 
-    queueOrderRef.current = nextOrder;
-    setQueueOrder(nextOrder);
+    queueOrderRef.current = withoutSelected;
+    setQueueOrder(withoutSelected);
   }, []);
 
   const playQueuedTrack = useCallback(async (trackId: string) => {
