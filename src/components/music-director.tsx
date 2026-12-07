@@ -45,6 +45,21 @@ import {
 } from '@/lib/audio-files';
 import { type CSSProperties, type DragEvent, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
+const LIBRARY_STATE_KEY = 'cuepilot-library-state-v2';
+
+type SavedLibraryState = {
+  queueOrder?: string[];
+  currentTrackId?: string;
+  bumperTrackIds?: string[];
+  masterVolume?: number;
+  playbackRate?: number;
+  fadeInSeconds?: number;
+  fadeOutSeconds?: number;
+  crossfadeSeconds?: number;
+  loopTrack?: boolean;
+  repeatLibrary?: boolean;
+};
+
 function clamp(value: number, min: number, max: number): number {
   return Math.min(max, Math.max(min, value));
 }
@@ -185,7 +200,7 @@ export default function MusicDirector() {
   }, []);
 
   const addEntries = useCallback(
-    (entries: Array<{ file: File; relativePath: string }>, persist = true) => {
+    (entries: Array<{ file: File; relativePath: string }>, persist = true, silent = false) => {
       const known = new Set(tracksRef.current.map((track) => track.id));
       const added: AudioTrack[] = [];
       for (const entry of entries) {
@@ -216,10 +231,10 @@ export default function MusicDirector() {
             notify('Tracks are available for this session, but the browser could not save a local backup. Check device storage permissions.');
           });
         }
-        notify(`${added.length} ${added.length === 1 ? 'track' : 'tracks'} added to your library.`);
+        if (!silent) notify(`${added.length} ${added.length === 1 ? 'track' : 'tracks'} added to your library.`);
       } else if (!entries.length) {
         notify('No supported audio files were found in that selection.');
-      } else if (persist) {
+      } else if (persist && !silent) {
         notify('Those tracks are already in your library.');
       }
       return added.length;
@@ -471,17 +486,20 @@ export default function MusicDirector() {
 
   const playNext = useCallback(
     async (naturalEnd = false) => {
-      if (!tracksRef.current.length) return;
-      const currentIndex = tracksRef.current.findIndex((track) => track.id === currentTrackIdRef.current);
+      const order = queueOrderRef.current;
+      if (!order.length) return;
+      const currentIndex = order.indexOf(currentTrackIdRef.current);
       let nextIndex = currentIndex + 1;
-      if (nextIndex >= tracksRef.current.length) {
+      if (nextIndex >= order.length || currentIndex < 0) {
         if (!repeatLibrary) {
           if (naturalEnd) setIsPlaying(false);
           return;
         }
         nextIndex = 0;
       }
-      const next = tracksRef.current[nextIndex];
+      const next = tracksRef.current.find((track) => track.id === order[nextIndex]);
+      if (!next) return;
+      // Playing a queued track changes the playhead, not the library or saved queue.
       if (!naturalEnd && isPlaying && crossfadeSeconds > 0) await crossfadeTo(next.id);
       else await playTrack(next.id, { fadeIn: true });
     },
@@ -495,13 +513,17 @@ export default function MusicDirector() {
       setCurrentTime(0);
       return;
     }
-    const currentIndex = tracksRef.current.findIndex((track) => track.id === currentTrackIdRef.current);
-    const previous = tracksRef.current[Math.max(0, currentIndex - 1)];
+    const order = queueOrderRef.current;
+    const currentIndex = order.indexOf(currentTrackIdRef.current);
+    const previousIndex = currentIndex > 0 ? currentIndex - 1 : repeatLibrary ? order.length - 1 : -1;
+    const previousId = previousIndex >= 0 ? order[previousIndex] : '';
+    const previous = tracksRef.current.find((track) => track.id === previousId);
     if (previous) await playTrack(previous.id, { fadeIn: true });
-  }, [playTrack]);
+  }, [playTrack, repeatLibrary]);
 
   const importAudioFiles = useCallback(
     (files: FileList | File[]) => {
+      void requestPersistentAudioStorage();
       const entries = Array.from(files).map((file) => ({
         file,
         relativePath: (file as File & { webkitRelativePath?: string }).webkitRelativePath || file.name,
@@ -512,6 +534,7 @@ export default function MusicDirector() {
   );
 
   const importFolder = useCallback(async () => {
+    void requestPersistentAudioStorage();
     const pickerWindow = window as DirectoryPickerWindow;
     if (!pickerWindow.showDirectoryPicker) {
       folderInputRef.current?.click();
@@ -548,19 +571,25 @@ export default function MusicDirector() {
 
   const reconnectSavedFolder = useCallback(async () => {
     const directory = savedDirectoryRef.current;
-    if (!directory) return;
+    if (!directory) {
+      notify('The saved folder reference is unavailable. Choose the folder again.');
+      return;
+    }
     try {
       const permission = await directory.requestPermission?.({ mode: 'read' });
       if (permission && permission !== 'granted') {
-        notify('Folder permission was not granted.');
+        setSavedFolderNeedsAccess(true);
+        notify('Folder access was not granted. Your cached music is still available.');
         return;
       }
       setIsImporting(true);
       const found = await scanAudioDirectory(directory, setScanCount);
+      setSavedFolderNeedsAccess(false);
       const count = addEntries(found);
-      if (!count) notify('Your saved folder has no new audio tracks.');
+      if (!count) notify('Folder is up to date. Your saved tracks were kept.');
     } catch {
-      notify('Could not reconnect to that folder. Import it again.');
+      setSavedFolderNeedsAccess(true);
+      notify('Could not read that folder. Your saved music remains in the library.');
     } finally {
       setIsImporting(false);
     }
@@ -633,35 +662,93 @@ export default function MusicDirector() {
   }, [activeDeck]);
 
   useEffect(() => {
-    const savedBpm = Number(window.localStorage.getItem('cuepilot-bpm'));
-    if (savedBpm >= 30 && savedBpm <= 260) setBpm(savedBpm);
-    setPreferencesLoaded(true);
-
     let cancelled = false;
-    void getSavedDirectoryHandle().then(async (directory) => {
-      if (!directory || cancelled) return;
-      savedDirectoryRef.current = directory;
-      setSavedFolderName(directory.name);
-      setSavedFolderAvailable(true);
-      let permission: PermissionState | undefined;
+
+    const restoreLibrary = async () => {
+      let saved: SavedLibraryState = {};
       try {
-        permission = await directory.queryPermission?.({ mode: 'read' });
+        saved = JSON.parse(window.localStorage.getItem(LIBRARY_STATE_KEY) || '{}') as SavedLibraryState;
       } catch {
-        permission = 'prompt';
+        saved = {};
       }
-      if (cancelled) return;
-      if (permission === 'granted') {
-        setIsImporting(true);
-        try {
-          const found = await scanAudioDirectory(directory, setScanCount);
-          if (!cancelled) addEntries(found);
-        } catch {
-          if (!cancelled) notify('Your saved music folder is no longer available. Import it again.');
-        } finally {
-          if (!cancelled) setIsImporting(false);
+
+      const savedBpm = Number(window.localStorage.getItem('cuepilot-bpm'));
+      if (savedBpm >= 30 && savedBpm <= 260) setBpm(savedBpm);
+      if (typeof saved.masterVolume === 'number') {
+        const volume = clamp(saved.masterVolume, 0, 100);
+        setMasterVolume(volume);
+        if (volume > 0) lastAudibleVolumeRef.current = volume;
+      }
+      if (typeof saved.playbackRate === 'number') setPlaybackRate(clamp(saved.playbackRate, 0.5, 2));
+      if (typeof saved.fadeInSeconds === 'number') setFadeInSeconds(clamp(saved.fadeInSeconds, 0, 8));
+      if (typeof saved.fadeOutSeconds === 'number') setFadeOutSeconds(clamp(saved.fadeOutSeconds, 0.5, 12));
+      if (typeof saved.crossfadeSeconds === 'number') setCrossfadeSeconds(clamp(saved.crossfadeSeconds, 0, 10));
+      if (typeof saved.loopTrack === 'boolean') setLoopTrack(saved.loopTrack);
+      if (typeof saved.repeatLibrary === 'boolean') setRepeatLibrary(saved.repeatLibrary);
+      if (Array.isArray(saved.bumperTrackIds)) setBumperTrackIds(new Set(saved.bumperTrackIds.filter((id): id is string => typeof id === 'string')));
+
+      // Restore cached audio first. Folder permission may need a user gesture after refresh.
+      try {
+        const cached = await getSavedAudioEntries();
+        if (cancelled) return;
+        if (cached.length) addEntries(cached, false, true);
+      } catch {
+        if (!cancelled) notify('The local music cache could not be opened. Reconnect your saved folder to restore its files.');
+      }
+
+      try {
+        const directory = await getSavedDirectoryHandle();
+        if (cancelled) return;
+        if (directory) {
+          savedDirectoryRef.current = directory;
+          setSavedFolderName(directory.name);
+          setSavedFolderAvailable(true);
+          let permission: PermissionState | undefined;
+          try {
+            permission = await directory.queryPermission?.({ mode: 'read' });
+          } catch {
+            permission = 'prompt';
+          }
+          if (cancelled) return;
+          setSavedFolderNeedsAccess(permission !== 'granted');
+          if (permission === 'granted') {
+            setIsImporting(true);
+            try {
+              const found = await scanAudioDirectory(directory, setScanCount);
+              if (!cancelled) addEntries(found, true, true);
+            } catch {
+              if (!cancelled) setSavedFolderNeedsAccess(true);
+            } finally {
+              if (!cancelled) setIsImporting(false);
+            }
+          }
         }
+      } catch {
+        // Cached audio remains usable even if the saved folder handle cannot be restored.
       }
-    });
+
+      if (cancelled) return;
+      const availableIds = tracksRef.current.map((track) => track.id);
+      const available = new Set(availableIds);
+      const preferredOrder = Array.isArray(saved.queueOrder)
+        ? saved.queueOrder.filter((id): id is string => typeof id === 'string' && available.has(id))
+        : [];
+      const nextOrder = [...preferredOrder, ...availableIds.filter((id) => !preferredOrder.includes(id))];
+      queueOrderRef.current = nextOrder;
+      setQueueOrder(nextOrder);
+
+      const restoredCurrent = typeof saved.currentTrackId === 'string' && available.has(saved.currentTrackId)
+        ? saved.currentTrackId
+        : nextOrder[0] || '';
+      currentTrackIdRef.current = restoredCurrent;
+      setCurrentTrackId(restoredCurrent);
+      const restoredTrack = tracksRef.current.find((track) => track.id === restoredCurrent);
+      setDuration(restoredTrack?.duration ?? 0);
+      setLibraryHydrated(true);
+      setPreferencesLoaded(true);
+    };
+
+    void restoreLibrary();
     return () => {
       cancelled = true;
     };
@@ -671,6 +758,26 @@ export default function MusicDirector() {
     if (!preferencesLoaded) return;
     window.localStorage.setItem('cuepilot-bpm', String(bpm));
   }, [bpm, preferencesLoaded]);
+
+  useEffect(() => {
+    if (!libraryHydrated) return;
+    try {
+      window.localStorage.setItem(LIBRARY_STATE_KEY, JSON.stringify({
+        queueOrder,
+        currentTrackId,
+        bumperTrackIds: [...bumperTrackIds],
+        masterVolume,
+        playbackRate,
+        fadeInSeconds,
+        fadeOutSeconds,
+        crossfadeSeconds,
+        loopTrack,
+        repeatLibrary,
+      }));
+    } catch {
+      notify('Player settings could not be saved in this browser.');
+    }
+  }, [libraryHydrated, queueOrder, currentTrackId, bumperTrackIds, masterVolume, playbackRate, fadeInSeconds, fadeOutSeconds, crossfadeSeconds, loopTrack, repeatLibrary, notify]);
 
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
