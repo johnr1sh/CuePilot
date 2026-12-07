@@ -99,3 +99,22 @@
 @media(max-width:900px){.player-layout{grid-template-columns:minmax(0,1fr)}.queue-panel{min-height:0}.queue-list{max-height:300px}}
 @media(max-width:700px){.player-layout{gap:12px}.fade-strip{padding:15px 13px 12px}.fade-strip-heading{align-items:flex-start;flex-direction:column;gap:5px}.fade-actions{gap:7px}.fade-action{gap:7px;padding:10px 8px}.fade-action strong{font-size:9px}.fade-action small{font-size:8px}.fade-timing-grid{gap:13px;margin-top:13px;padding-top:12px}.fade-timing-item .range-heading label{font-size:9px}.fade-timing-item .range-heading strong{font-size:9px}.queue-panel{padding:15px 13px 11px}.queue-list{max-height:280px}}
 @media(max-width:390px){.fade-actions{grid-template-columns:1fr}.fade-action{padding:11px 12px}.fade-timing-grid{grid-template-columns:1fr;gap:15px}}
+
+/* One unified music console: playback and fade controls share a single surface. */
+.player-layout{grid-template-columns:minmax(0,1fr) 300px;gap:16px;align-items:stretch}
+.player-column{display:block;min-width:0}
+.player-column>.player-card{padding-bottom:0;border-radius:13px 13px 0 0;border-bottom:0;box-shadow:none}
+.player-column>.fade-strip{margin:0;padding:15px 24px 17px;border:1px solid #e8ece7;border-top:1px solid #edf1ec;border-radius:0 0 13px 13px;background:#fff}
+.fade-strip-heading{margin-bottom:10px}
+.fade-strip-heading h3{font-size:13px}
+.fade-actions{gap:8px}
+.fade-action{padding:9px 11px;background:#fff}
+.fade-action strong{font-size:10px}
+.fade-action small{font-size:8px}
+.fade-timing-grid{margin-top:12px;padding-top:11px;gap:16px}
+.fade-strip .advanced-controls{margin-top:11px;padding-top:8px}
+.fade-strip .advanced-controls>summary{font-size:10px}
+.queue-panel{align-self:stretch}
+@media(max-width:900px){.player-column>.player-card{border-radius:13px 13px 0 0}.player-column>.fade-strip{border-radius:0 0 13px 13px}}
+@media(max-width:700px){.player-column>.player-card{padding-bottom:0}.player-column>.fade-strip{padding:13px 16px 14px}.fade-strip-heading{flex-direction:row;align-items:center}.fade-actions{grid-template-columns:1fr 1fr}.fade-action{padding:9px 8px}.fade-timing-grid{grid-template-columns:1fr 1fr;gap:12px}.queue-panel{margin-top:0}}
+@media(max-width:390px){.fade-actions{grid-template-columns:1fr}.fade-timing-grid{grid-template-columns:1fr}}
