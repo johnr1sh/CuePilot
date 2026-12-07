@@ -33,9 +33,13 @@ import {
   type DirectoryPickerWindow,
   formatDuration,
   formatFileSize,
+  getSavedAudioEntries,
   getSavedDirectoryHandle,
   isAudioFile,
   makeTrack,
+  removeSavedAudioEntry,
+  requestPersistentAudioStorage,
+  saveAudioEntries,
   saveDirectoryHandle,
   scanAudioDirectory,
 } from '@/lib/audio-files';
@@ -115,6 +119,10 @@ export default function MusicDirector() {
   const fadeStopTimerRef = useRef<number | null>(null);
 
   const [tracks, setTracks] = useState<AudioTrack[]>([]);
+  const [queueOrder, setQueueOrder] = useState<string[]>([]);
+  const queueOrderRef = useRef<string[]>([]);
+  const [libraryHydrated, setLibraryHydrated] = useState(false);
+  const [savedFolderNeedsAccess, setSavedFolderNeedsAccess] = useState(false);
   const [bumperTrackIds, setBumperTrackIds] = useState<Set<string>>(() => new Set());
   const draggedTrackIdRef = useRef('');
   const [currentTrackId, setCurrentTrackId] = useState('');
@@ -148,13 +156,16 @@ export default function MusicDirector() {
   );
 
   const queuePreview = useMemo(() => {
-    if (!tracks.length) return [];
-    const currentIndex = tracks.findIndex((track) => track.id === currentTrackId);
-    if (currentIndex < 0) return tracks;
-    return repeatLibrary
-      ? [...tracks.slice(currentIndex + 1), ...tracks.slice(0, currentIndex)]
-      : tracks.slice(currentIndex + 1);
-  }, [tracks, currentTrackId, repeatLibrary]);
+    if (!queueOrder.length) return [];
+    const currentIndex = queueOrder.indexOf(currentTrackId);
+    const upcomingIds = currentIndex < 0
+      ? queueOrder
+      : repeatLibrary
+        ? [...queueOrder.slice(currentIndex + 1), ...queueOrder.slice(0, currentIndex)]
+        : queueOrder.slice(currentIndex + 1);
+    const byId = new Map(tracks.map((track) => [track.id, track]));
+    return upcomingIds.map((id) => byId.get(id)).filter((track): track is AudioTrack => Boolean(track));
+  }, [queueOrder, tracks, currentTrackId, repeatLibrary]);
 
   const filteredTracks = useMemo(() => {
     const query = searchQuery.trim().toLowerCase();
@@ -174,7 +185,7 @@ export default function MusicDirector() {
   }, []);
 
   const addEntries = useCallback(
-    (entries: Array<{ file: File; relativePath: string }>) => {
+    (entries: Array<{ file: File; relativePath: string }>, persist = true) => {
       const known = new Set(tracksRef.current.map((track) => track.id));
       const added: AudioTrack[] = [];
       for (const entry of entries) {
@@ -192,14 +203,23 @@ export default function MusicDirector() {
         const next = [...tracksRef.current, ...added];
         tracksRef.current = next;
         setTracks(next);
+        const nextQueue = [...queueOrderRef.current];
+        for (const track of added) if (!nextQueue.includes(track.id)) nextQueue.push(track.id);
+        queueOrderRef.current = nextQueue;
+        setQueueOrder(nextQueue);
         if (!currentTrackIdRef.current) {
           currentTrackIdRef.current = added[0].id;
           setCurrentTrackId(added[0].id);
         }
+        if (persist) {
+          void saveAudioEntries(added.map((track) => ({ file: track.file, relativePath: track.relativePath }))).catch(() => {
+            notify('Tracks are available for this session, but the browser could not save a local backup. Check device storage permissions.');
+          });
+        }
         notify(`${added.length} ${added.length === 1 ? 'track' : 'tracks'} added to your library.`);
       } else if (!entries.length) {
         notify('No supported audio files were found in that selection.');
-      } else {
+      } else if (persist) {
         notify('Those tracks are already in your library.');
       }
       return added.length;
