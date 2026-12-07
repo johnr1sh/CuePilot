@@ -80,6 +80,24 @@ function TimingStepper({ id, label, value, min, max, step, onChange }: TimingSte
   const normalize = (next: number) => Number(clamp(Math.round(next / step) * step, min, max).toFixed(2));
 
   useEffect(() => {
+    if (!shortcutsOpen) return;
+    const handlePointerDown = (event: PointerEvent) => {
+      if (event.target instanceof Node && !shortcutsMenuRef.current?.contains(event.target)) {
+        setShortcutsOpen(false);
+      }
+    };
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setShortcutsOpen(false);
+    };
+    document.addEventListener('pointerdown', handlePointerDown);
+    document.addEventListener('keydown', handleKeyDown);
+    return () => {
+      document.removeEventListener('pointerdown', handlePointerDown);
+      document.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [shortcutsOpen]);
+
+  useEffect(() => {
     if (document.activeElement !== inputRef.current) setDraft(value.toFixed(1));
   }, [value]);
 
@@ -126,6 +144,7 @@ export default function MusicDirector() {
   const activeDeckRef = useRef(0);
   const folderInputRef = useRef<HTMLInputElement>(null);
   const searchInputRef = useRef<HTMLInputElement>(null);
+  const shortcutsMenuRef = useRef<HTMLDivElement>(null);
   const audioInputRef = useRef<HTMLInputElement>(null);
   const savedDirectoryRef = useRef<DirectoryEntry | null>(null);
   const tapTimesRef = useRef<number[]>([]);
@@ -998,8 +1017,9 @@ export default function MusicDirector() {
             <div className="player-column">
               <div className="player-console">
               <div className="player-card">
-              <button className="shortcuts-trigger" type="button" aria-label="Show keyboard shortcuts" aria-expanded={shortcutsOpen} aria-controls="keyboard-shortcuts" title="Keyboard shortcuts" onClick={() => setShortcutsOpen((open) => !open)}><Keyboard size={17} /></button>
-              {shortcutsOpen && (
+              <div className="shortcuts-menu" ref={shortcutsMenuRef}>
+                <button className="shortcuts-trigger" type="button" aria-label="Show keyboard shortcuts" aria-expanded={shortcutsOpen} aria-controls="keyboard-shortcuts" title="Keyboard shortcuts" onClick={() => setShortcutsOpen((open) => !open)}><Keyboard size={17} /></button>
+                {shortcutsOpen && (
                 <section className="shortcuts-popover" id="keyboard-shortcuts" aria-label="Keyboard shortcuts">
                   <div className="shortcuts-popover-heading"><strong>Keyboard shortcuts</strong><button type="button" onClick={() => setShortcutsOpen(false)} aria-label="Close shortcuts"><X size={15} /></button></div>
                   <div className="shortcut-row"><span>Play / pause</span><kbd>Space</kbd><kbd>P</kbd></div>
@@ -1013,7 +1033,8 @@ export default function MusicDirector() {
                   <div className="shortcut-row"><span>Search library</span><kbd>/</kbd></div>
                   <p>Shortcuts are disabled while typing in a field.</p>
                 </section>
-              )}
+                )}
+              </div>
               <div className="console-logo" aria-label="CuePilot">
                 <span className="console-logo-mark"><AudioWaveform size={34} strokeWidth={2.1} /></span>
                 <span className="console-logo-wordmark">cuepilot<span>.</span></span>
