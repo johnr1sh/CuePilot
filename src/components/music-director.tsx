@@ -904,28 +904,52 @@ export default function MusicDirector() {
   const removeTrack = (trackId: string) => {
     const track = tracksRef.current.find((item) => item.id === trackId);
     if (!track) return;
-    if (trackId === currentTrackIdRef.current) stopPlayback();
+    const wasCurrent = trackId === currentTrackIdRef.current;
+    const oldQueueIndex = queueOrderRef.current.indexOf(trackId);
+    const nextTracks = tracksRef.current.filter((item) => item.id !== trackId);
+    const nextOrder = queueOrderRef.current.filter((id) => id !== trackId);
+
+    if (wasCurrent) stopPlayback();
     URL.revokeObjectURL(track.url);
     trackUrlsRef.current = trackUrlsRef.current.filter((url) => url !== track.url);
-    const next = tracksRef.current.filter((item) => item.id !== trackId);
-    tracksRef.current = next;
-    setTracks(next);
-    if (trackId === currentTrackIdRef.current) {
-      currentTrackIdRef.current = next[0]?.id ?? '';
-      setCurrentTrackId(next[0]?.id ?? '');
+    tracksRef.current = nextTracks;
+    setTracks(nextTracks);
+    queueOrderRef.current = nextOrder;
+    setQueueOrder(nextOrder);
+    setBumperTrackIds((current) => {
+      const next = new Set(current);
+      next.delete(trackId);
+      return next;
+    });
+    void removeSavedAudioEntry(trackId).catch(() => notify('The track was removed from this session, but its saved copy could not be deleted.'));
+
+    if (wasCurrent) {
+      const nextCurrentId = nextOrder[Math.min(Math.max(oldQueueIndex, 0), nextOrder.length - 1)] ?? '';
+      currentTrackIdRef.current = nextCurrentId;
+      setCurrentTrackId(nextCurrentId);
+      setDuration(nextTracks.find((item) => item.id === nextCurrentId)?.duration ?? 0);
     }
   };
 
   const moveTrackBefore = (draggedId: string, targetId: string) => {
     if (!draggedId || !targetId || draggedId === targetId) return;
-    const next = [...tracksRef.current];
-    const from = next.findIndex((track) => track.id === draggedId);
-    const to = next.findIndex((track) => track.id === targetId);
+    const next = [...queueOrderRef.current];
+    const from = next.indexOf(draggedId);
+    const to = next.indexOf(targetId);
     if (from < 0 || to < 0) return;
     const [moved] = next.splice(from, 1);
     next.splice(to, 0, moved);
-    tracksRef.current = next;
-    setTracks(next);
+    queueOrderRef.current = next;
+    setQueueOrder(next);
+  };
+
+  const moveTrackToEnd = (draggedId: string) => {
+    if (!draggedId) return;
+    const next = queueOrderRef.current.filter((id) => id !== draggedId);
+    if (next.length === queueOrderRef.current.length) return;
+    next.push(draggedId);
+    queueOrderRef.current = next;
+    setQueueOrder(next);
   };
 
   const handleTrackDragStart = (event: DragEvent, trackId: string) => {
@@ -1051,8 +1075,7 @@ export default function MusicDirector() {
                 <div className="queue-list" onDragOver={(event) => event.preventDefault()} onDrop={(event) => {
                   event.preventDefault();
                   const draggedId = event.dataTransfer.getData('text/plain') || draggedTrackIdRef.current;
-                  const last = queuePreview[queuePreview.length - 1];
-                  if (draggedId && last) moveTrackBefore(draggedId, last.id);
+                  if (draggedId) moveTrackToEnd(draggedId);
                   draggedTrackIdRef.current = '';
                 }}>
                   {queuePreview.map((track, index) => (
