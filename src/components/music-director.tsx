@@ -449,8 +449,10 @@ export default function MusicDirector() {
           ? [...history, trackId, currentId, ...upcoming]
           : [...history, currentId, trackId, ...upcoming];
       } else {
-        // Replaying a previous/library item places it just before the current playhead.
-        nextOrder = [...history.filter((id) => id !== trackId), trackId, ...order.slice(currentIndex)];
+        // Replaying an earlier item keeps the interrupted track queued only when it has not reached 60 seconds.
+        nextOrder = playedSeconds < QUEUE_CONSUME_THRESHOLD_SECONDS
+          ? [...history.filter((id) => id !== trackId), trackId, currentId, ...order.slice(currentIndex + 1)]
+          : [...history.filter((id) => id !== trackId), currentId, trackId, ...order.slice(currentIndex + 1)];
       }
     }
 
