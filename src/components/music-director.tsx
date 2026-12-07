@@ -46,6 +46,7 @@ import {
 import { type CSSProperties, type DragEvent, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
 const LIBRARY_STATE_KEY = 'cuepilot-library-state-v2';
+const QUEUE_CONSUME_THRESHOLD_SECONDS = 60;
 
 type SavedLibraryState = {
   queueOrder?: string[];
@@ -78,24 +79,6 @@ function TimingStepper({ id, label, value, min, max, step, onChange }: TimingSte
   const [draft, setDraft] = useState(value.toFixed(1));
   const inputRef = useRef<HTMLInputElement>(null);
   const normalize = (next: number) => Number(clamp(Math.round(next / step) * step, min, max).toFixed(2));
-
-  useEffect(() => {
-    if (!shortcutsOpen) return;
-    const handlePointerDown = (event: PointerEvent) => {
-      if (event.target instanceof Node && !shortcutsMenuRef.current?.contains(event.target)) {
-        setShortcutsOpen(false);
-      }
-    };
-    const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') setShortcutsOpen(false);
-    };
-    document.addEventListener('pointerdown', handlePointerDown);
-    document.addEventListener('keydown', handleKeyDown);
-    return () => {
-      document.removeEventListener('pointerdown', handlePointerDown);
-      document.removeEventListener('keydown', handleKeyDown);
-    };
-  }, [shortcutsOpen]);
 
   useEffect(() => {
     if (document.activeElement !== inputRef.current) setDraft(value.toFixed(1));
@@ -183,6 +166,24 @@ export default function MusicDirector() {
   const [savedFolderAvailable, setSavedFolderAvailable] = useState(false);
   const [preferencesLoaded, setPreferencesLoaded] = useState(false);
   const [savedFolderName, setSavedFolderName] = useState('');
+
+  useEffect(() => {
+    if (!shortcutsOpen) return;
+    const handlePointerDown = (event: PointerEvent) => {
+      if (event.target instanceof Node && !shortcutsMenuRef.current?.contains(event.target)) {
+        setShortcutsOpen(false);
+      }
+    };
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setShortcutsOpen(false);
+    };
+    document.addEventListener('pointerdown', handlePointerDown);
+    document.addEventListener('keydown', handleKeyDown);
+    return () => {
+      document.removeEventListener('pointerdown', handlePointerDown);
+      document.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [shortcutsOpen]);
 
   const currentTrack = useMemo(
     () => tracks.find((track) => track.id === currentTrackId) ?? null,
@@ -385,13 +386,66 @@ export default function MusicDirector() {
     [ensureAudioGraph, fadeInSeconds, loopTrack, masterVolume, notify, playbackRate, setDeckGain, updateCurrentTrack],
   );
 
+  const prepareQueueSelection = useCallback((trackId: string) => {
+    const order = [...queueOrderRef.current];
+    const currentId = currentTrackIdRef.current;
+    if (!trackId || trackId === currentId) return;
+
+    let targetIndex = order.indexOf(trackId);
+    if (targetIndex < 0) {
+      order.push(trackId);
+      targetIndex = order.length - 1;
+    }
+
+    const currentIndex = order.indexOf(currentId);
+    let nextOrder: string[];
+    if (!currentId || currentIndex < 0) {
+      nextOrder = [trackId, ...order.filter((id) => id !== trackId)];
+    } else {
+      const history = order.slice(0, currentIndex);
+      const currentAudio = audioRefs.current[activeDeckRef.current];
+      const playedSeconds = Number.isFinite(currentAudio?.currentTime) ? currentAudio!.currentTime : currentTime;
+      const upcoming = order.slice(currentIndex + 1).filter((id) => id !== trackId);
+
+      if (targetIndex > currentIndex) {
+        // Jumping ahead moves the chosen track to the playhead but keeps skipped items behind it.
+        // A track interrupted before 60 seconds is returned to the queue immediately after the chosen track.
+        nextOrder = playedSeconds < QUEUE_CONSUME_THRESHOLD_SECONDS
+          ? [...history, trackId, currentId, ...upcoming]
+          : [...history, currentId, trackId, ...upcoming];
+      } else {
+        // Replaying a previous/library item places it just before the current playhead.
+        nextOrder = [...history.filter((id) => id !== trackId), trackId, ...order.slice(currentIndex)];
+      }
+    }
+
+    queueOrderRef.current = nextOrder;
+    setQueueOrder(nextOrder);
+  }, [currentTime]);
+
+  const playQueuedTrack = useCallback(async (trackId: string) => {
+    if (!tracksRef.current.some((track) => track.id === trackId)) return;
+    prepareQueueSelection(trackId);
+    await playTrack(trackId, { fadeIn: true });
+  }, [playTrack, prepareQueueSelection]);
+
   const togglePlay = useCallback(async () => {
     const audio = audioRefs.current[activeDeckRef.current];
-    if (!currentTrackIdRef.current) {
-      const first = tracksRef.current[0];
-      if (first) await playTrack(first.id);
+    const selectedTrack = tracksRef.current.find((track) => track.id === currentTrackIdRef.current);
+    if (!currentTrackIdRef.current || !selectedTrack) {
+      const firstId = queueOrderRef.current[0] ?? tracksRef.current[0]?.id;
+      if (firstId) await playTrack(firstId);
       else notify('Import music to begin building your library.');
       return;
+    }
+    if (!audio) return;
+    if (audio.src !== selectedTrack.url) {
+      audio.src = selectedTrack.url;
+      audio.load();
+      audio.currentTime = 0;
+      deckTrackIdsRef.current[activeDeckRef.current] = selectedTrack.id;
+      setDuration(selectedTrack.duration);
+      setCurrentTime(0);
     }
     if (audio && !audio.paused) {
       audio.pause();
@@ -399,7 +453,6 @@ export default function MusicDirector() {
       return;
     }
     const hasGraph = await ensureAudioGraph();
-    if (!audio) return;
     if (!hasGraph) audio.volume = masterVolume / 100;
     try {
       await audio.play();
@@ -511,7 +564,8 @@ export default function MusicDirector() {
       if (!order.length) return;
       const currentIndex = order.indexOf(currentTrackIdRef.current);
       let nextIndex = currentIndex + 1;
-      if (nextIndex >= order.length || currentIndex < 0) {
+      const wrapsQueue = nextIndex >= order.length || currentIndex < 0;
+      if (wrapsQueue) {
         if (!repeatLibrary) {
           if (naturalEnd) setIsPlaying(false);
           return;
@@ -520,11 +574,14 @@ export default function MusicDirector() {
       }
       const next = tracksRef.current.find((track) => track.id === order[nextIndex]);
       if (!next) return;
-      // Playing a queued track changes the playhead, not the library or saved queue.
+
+      // Manual Next applies the same 60-second rule as selecting a queued item.
+      // Natural track endings always count as completed, including short bumper tracks.
+      if (!naturalEnd && !wrapsQueue) prepareQueueSelection(next.id);
       if (!naturalEnd && isPlaying && crossfadeSeconds > 0) await crossfadeTo(next.id);
       else await playTrack(next.id, { fadeIn: true });
     },
-    [crossfadeSeconds, crossfadeTo, isPlaying, playTrack, repeatLibrary],
+    [crossfadeSeconds, crossfadeTo, isPlaying, playTrack, prepareQueueSelection, repeatLibrary],
   );
 
   const playPrevious = useCallback(async () => {
@@ -539,8 +596,11 @@ export default function MusicDirector() {
     const previousIndex = currentIndex > 0 ? currentIndex - 1 : repeatLibrary ? order.length - 1 : -1;
     const previousId = previousIndex >= 0 ? order[previousIndex] : '';
     const previous = tracksRef.current.find((track) => track.id === previousId);
-    if (previous) await playTrack(previous.id, { fadeIn: true });
-  }, [playTrack, repeatLibrary]);
+    if (previous) {
+      prepareQueueSelection(previous.id);
+      await playTrack(previous.id, { fadeIn: true });
+    }
+  }, [playTrack, prepareQueueSelection, repeatLibrary]);
 
   const importAudioFiles = useCallback(
     (files: FileList | File[]) => {
@@ -1117,7 +1177,7 @@ export default function MusicDirector() {
                   {queuePreview.map((track, index) => (
                     <div className="queue-item" key={track.id} draggable onDragStart={(event) => handleTrackDragStart(event, track.id)} onDragOver={(event) => event.preventDefault()} onDrop={(event) => handleTrackDrop(event, track.id)}>
                       <span className="queue-item-number">{String(index + 1).padStart(2, '0')}</span>
-                      <button className="queue-item-main" type="button" onClick={() => void playTrack(track.id)}>
+                      <button className="queue-item-main" type="button" onClick={() => void playQueuedTrack(track.id)}>
                         <span className="queue-item-copy"><strong>{track.name}</strong><small>{track.artist || track.fileName}</small></span>
                         <Play size={15} className="queue-item-play" />
                       </button>
@@ -1191,7 +1251,7 @@ export default function MusicDirector() {
                     const active = track.id === currentTrackId;
                     return (
                       <div key={track.id} className={`library-track-row ${active ? 'library-track-active' : ''}`} role="listitem" draggable onDragStart={(event) => handleTrackDragStart(event, track.id)}>
-                        <button className={`library-row-play ${active ? 'library-row-play-active' : ''}`} type="button" onClick={() => active && isPlaying ? void togglePlay() : void playTrack(track.id)} aria-label={active && isPlaying ? `Pause ${track.name}` : `Play ${track.name}`}>
+                        <button className={`library-row-play ${active ? 'library-row-play-active' : ''}`} type="button" onClick={() => active && isPlaying ? void togglePlay() : void playQueuedTrack(track.id)} aria-label={active && isPlaying ? `Pause ${track.name}` : `Play ${track.name}`}>
                           {active && isPlaying ? <Pause size={15} fill="currentColor" /> : <Play size={15} fill="currentColor" />}
                         </button>
                         <span className="library-row-number">{String(index + 1).padStart(2, '0')}</span>
