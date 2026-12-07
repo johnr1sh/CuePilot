@@ -200,7 +200,7 @@ export default function MusicDirector() {
   }, []);
 
   const addEntries = useCallback(
-    (entries: Array<{ file: File; relativePath: string }>, persist = true, silent = false) => {
+    async (entries: Array<{ file: File; relativePath: string }>, persist = true, silent = false): Promise<number> => {
       const known = new Set(tracksRef.current.map((track) => track.id));
       const added: AudioTrack[] = [];
       for (const entry of entries) {
@@ -227,9 +227,11 @@ export default function MusicDirector() {
           setCurrentTrackId(added[0].id);
         }
         if (persist) {
-          void saveAudioEntries(added.map((track) => ({ file: track.file, relativePath: track.relativePath }))).catch(() => {
+          try {
+            await saveAudioEntries(added.map((track) => ({ file: track.file, relativePath: track.relativePath })));
+          } catch {
             notify('Tracks are available for this session, but the browser could not save a local backup. Check device storage permissions.');
-          });
+          }
         }
         if (!silent) notify(`${added.length} ${added.length === 1 ? 'track' : 'tracks'} added to your library.`);
       } else if (!entries.length) {
@@ -528,7 +530,7 @@ export default function MusicDirector() {
         file,
         relativePath: (file as File & { webkitRelativePath?: string }).webkitRelativePath || file.name,
       }));
-      addEntries(entries);
+      void addEntries(entries);
     },
     [addEntries],
   );
@@ -561,7 +563,7 @@ export default function MusicDirector() {
       setIsImporting(true);
       setScanCount(0);
       const found = await scanAudioDirectory(directory, setScanCount);
-      const count = addEntries(found);
+      const count = await addEntries(found);
       if (!count) notify('No new audio files were found in that folder.');
     } catch (error) {
       if (error instanceof DOMException && error.name === 'AbortError') return;
@@ -693,7 +695,7 @@ export default function MusicDirector() {
       try {
         const cached = await getSavedAudioEntries();
         if (cancelled) return;
-        if (cached.length) addEntries(cached, false, true);
+        if (cached.length) await addEntries(cached, false, true);
       } catch {
         if (!cancelled) notify('The local music cache could not be opened. Reconnect your saved folder to restore its files.');
       }
@@ -717,7 +719,7 @@ export default function MusicDirector() {
             setIsImporting(true);
             try {
               const found = await scanAudioDirectory(directory, setScanCount);
-              if (!cancelled) addEntries(found, true, true);
+              if (!cancelled) await addEntries(found, true, true);
             } catch {
               if (!cancelled) setSavedFolderNeedsAccess(true);
             } finally {
