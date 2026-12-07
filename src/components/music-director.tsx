@@ -439,8 +439,9 @@ export default function MusicDirector() {
   const playQueuedTrack = useCallback(async (trackId: string) => {
     if (!tracksRef.current.some((track) => track.id === trackId)) return;
     prepareQueueSelection(trackId);
-    await playTrack(trackId, { fadeIn: true });
-  }, [playTrack, prepareQueueSelection]);
+    if (isPlaying && crossfadeSeconds > 0) await crossfadeTo(trackId);
+    else await playTrack(trackId, { fadeIn: true });
+  }, [crossfadeSeconds, crossfadeTo, isPlaying, playTrack, prepareQueueSelection]);
 
   const togglePlay = useCallback(async () => {
     const audio = audioRefs.current[activeDeckRef.current];
@@ -576,8 +577,9 @@ export default function MusicDirector() {
       const order = queueOrderRef.current;
       if (!order.length) return;
       const currentIndex = order.indexOf(currentTrackIdRef.current);
-      let nextIndex = currentIndex + 1;
-      const wrapsQueue = nextIndex >= order.length || currentIndex < 0;
+      const hasCurrentTrack = currentIndex >= 0;
+      let nextIndex = hasCurrentTrack ? currentIndex + 1 : 0;
+      const wrapsQueue = hasCurrentTrack && nextIndex >= order.length;
       if (wrapsQueue) {
         if (!repeatLibrary) {
           if (naturalEnd) setIsPlaying(false);
@@ -608,15 +610,13 @@ export default function MusicDirector() {
 
     const order = queueOrderRef.current;
     const currentIndex = order.indexOf(currentTrackIdRef.current);
-    const previousIndex = currentIndex > 0 ? currentIndex - 1 : repeatLibrary ? order.length - 1 : -1;
+    const previousIndex = currentIndex > 0 ? currentIndex - 1 : currentIndex === 0 && repeatLibrary ? order.length - 1 : -1;
     const fallbackId = previousIndex >= 0 ? order[previousIndex] : '';
     const previousId = playbackHistoryRef.current.pop() ?? fallbackId;
-    const previous = tracksRef.current.find((track) => track.id === previousId);
-    if (previous) {
-      prepareQueueSelection(previous.id);
-      await playTrack(previous.id, { fadeIn: true });
+    if (previousId && tracksRef.current.some((track) => track.id === previousId)) {
+      await playQueuedTrack(previousId);
     }
-  }, [playTrack, prepareQueueSelection, repeatLibrary]);
+  }, [playQueuedTrack, repeatLibrary]);
 
   const importAudioFiles = useCallback(
     (files: FileList | File[]) => {
@@ -1274,7 +1274,7 @@ export default function MusicDirector() {
                     const active = track.id === currentTrackId;
                     return (
                       <div key={track.id} className={`library-track-row ${active ? 'library-track-active' : ''}`} role="listitem" draggable onDragStart={(event) => handleTrackDragStart(event, track.id)}>
-                        <button className={`library-row-play ${active ? 'library-row-play-active' : ''}`} type="button" onClick={() => active && isPlaying ? void togglePlay() : void playQueuedTrack(track.id)} aria-label={active && isPlaying ? `Pause ${track.name}` : `Play ${track.name}`}>
+                        <button className={`library-row-play ${active ? 'library-row-play-active' : ''}`} type="button" onClick={() => active ? void togglePlay() : void playQueuedTrack(track.id)} aria-label={active && isPlaying ? `Pause ${track.name}` : `Play ${track.name}`}>
                           {active && isPlaying ? <Pause size={15} fill="currentColor" /> : <Play size={15} fill="currentColor" />}
                         </button>
                         <span className="library-row-number">{String(index + 1).padStart(2, '0')}</span>
