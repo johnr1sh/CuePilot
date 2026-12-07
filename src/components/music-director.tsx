@@ -439,9 +439,8 @@ export default function MusicDirector() {
   const playQueuedTrack = useCallback(async (trackId: string) => {
     if (!tracksRef.current.some((track) => track.id === trackId)) return;
     prepareQueueSelection(trackId);
-    if (isPlaying && crossfadeSeconds > 0) await crossfadeTo(trackId);
-    else await playTrack(trackId, { fadeIn: true });
-  }, [crossfadeSeconds, crossfadeTo, isPlaying, playTrack, prepareQueueSelection]);
+    await playTrack(trackId, { fadeIn: true });
+  }, [playTrack, prepareQueueSelection]);
 
   const togglePlay = useCallback(async () => {
     const audio = audioRefs.current[activeDeckRef.current];
