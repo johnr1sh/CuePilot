@@ -551,10 +551,12 @@ export default function MusicDirector() {
       savedDirectoryRef.current = directory;
       setSavedFolderName(directory.name);
       setSavedFolderAvailable(true);
+      setSavedFolderNeedsAccess(false);
       try {
         await saveDirectoryHandle(directory);
       } catch {
-        // Folder access still works for this session if IndexedDB cannot persist the handle.
+        setSavedFolderNeedsAccess(true);
+        notify('Your tracks are being saved locally, but this browser could not remember the folder. You may need to choose it again after refresh.');
       }
       setIsImporting(true);
       setScanCount(0);
@@ -744,6 +746,17 @@ export default function MusicDirector() {
       setCurrentTrackId(restoredCurrent);
       const restoredTrack = tracksRef.current.find((track) => track.id === restoredCurrent);
       setDuration(restoredTrack?.duration ?? 0);
+      if (restoredTrack) {
+        const deck = activeDeckRef.current;
+        const audio = audioRefs.current[deck];
+        deckTrackIdsRef.current[deck] = restoredTrack.id;
+        if (audio) {
+          audio.src = restoredTrack.url;
+          audio.load();
+          audio.playbackRate = typeof saved.playbackRate === 'number' ? clamp(saved.playbackRate, 0.5, 2) : 1;
+          audio.loop = Boolean(saved.loopTrack);
+        }
+      }
       setLibraryHydrated(true);
       setPreferencesLoaded(true);
     };
@@ -1133,10 +1146,10 @@ export default function MusicDirector() {
               </div>
 
               {savedFolderAvailable && (
-                <div className="library-folder-note">
+                <div className={`library-folder-note ${savedFolderNeedsAccess ? 'needs-access' : ''}`}>
                   <FolderOpen size={15} />
-                  <span>Saved folder: <strong>{savedFolderName || 'Your music folder'}</strong></span>
-                  <button type="button" onClick={reconnectSavedFolder} disabled={isImporting}>{isImporting ? 'Scanning…' : 'Rescan'}</button>
+                  <span>Saved folder: <strong>{savedFolderName || 'Your music folder'}</strong>{savedFolderNeedsAccess && <small>Access needed to check for folder updates. Your cached tracks remain available.</small>}</span>
+                  <button type="button" onClick={reconnectSavedFolder} disabled={isImporting}>{isImporting ? 'Scanning…' : savedFolderNeedsAccess ? 'Reconnect' : 'Rescan'}</button>
                 </div>
               )}
 
