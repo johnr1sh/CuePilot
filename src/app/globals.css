@@ -239,9 +239,10 @@
 
 /* Compact keyboard-shortcut access on the player console */
 .player-console>.player-card{position:relative}
-.shortcuts-trigger{position:absolute;top:14px;left:14px;z-index:4;width:34px;height:34px;display:grid;place-items:center;border:1px solid #e8ece7;border-radius:9px;background:#fff;color:#718174;cursor:pointer;transition:background .18s ease,color .18s ease,border-color .18s ease}
+.shortcuts-menu{position:absolute;top:14px;left:14px;z-index:8}
+.shortcuts-trigger{width:34px;height:34px;display:grid;place-items:center;border:1px solid #e8ece7;border-radius:9px;background:#fff;color:#718174;cursor:pointer;transition:background .18s ease,color .18s ease,border-color .18s ease}
 .shortcuts-trigger:hover,.shortcuts-trigger[aria-expanded="true"]{background:#f0f5ee;border-color:#dce8d6;color:var(--green)}
-.shortcuts-popover{position:absolute;top:56px;left:14px;z-index:8;width:min(292px,calc(100% - 28px));padding:13px 14px 11px;border:1px solid #e5ebe2;border-radius:12px;background:#fff;box-shadow:0 12px 34px rgba(28,55,35,.14);color:#35483a}
+.shortcuts-popover{position:absolute;top:42px;left:0;z-index:8;width:min(292px,calc(100vw - 56px));padding:13px 14px 11px;border:1px solid #e5ebe2;border-radius:12px;background:#fff;box-shadow:0 12px 34px rgba(28,55,35,.14);color:#35483a}
 .shortcuts-popover-heading{display:flex;align-items:center;justify-content:space-between;margin-bottom:9px;font-size:13px}
 .shortcuts-popover-heading button{width:26px;height:26px;display:grid;place-items:center;border:0;border-radius:6px;background:transparent;color:#829087;cursor:pointer}
 .shortcuts-popover-heading button:hover{background:#f0f5ee;color:var(--green)}
