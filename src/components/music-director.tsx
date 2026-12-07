@@ -44,7 +44,7 @@ import {
   saveDirectoryHandle,
   scanAudioDirectory,
 } from '@/lib/audio-files';
-import { type CSSProperties, type DragEvent, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { type CSSProperties, type DragEvent, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 
 const LIBRARY_STATE_KEY = 'cuepilot-library-state-v2';
 const QUEUE_CONSUME_THRESHOLD_SECONDS = 60;
@@ -165,10 +165,14 @@ export default function MusicDirector() {
   const [tracks, setTracks] = useState<AudioTrack[]>([]);
   const [queueOrder, setQueueOrder] = useState<string[]>([]);
   const queueOrderRef = useRef<string[]>([]);
+  const sequenceListRef = useRef<HTMLDivElement>(null);
+  const previousSequenceRectsRef = useRef<Map<string, DOMRect> | null>(null);
   const [libraryHydrated, setLibraryHydrated] = useState(false);
   const [savedFolderNeedsAccess, setSavedFolderNeedsAccess] = useState(false);
   const [bumperTrackIds, setBumperTrackIds] = useState<Set<string>>(() => new Set());
   const draggedTrackIdRef = useRef('');
+  const [draggedTrackId, setDraggedTrackId] = useState('');
+  const [sequenceDropTarget, setSequenceDropTarget] = useState<{ trackId: string; position: 'before' | 'after' } | null>(null);
   const [currentTrackId, setCurrentTrackId] = useState('');
   const [activeDeck, setActiveDeck] = useState(0);
   const [isPlaying, setIsPlaying] = useState(false);
@@ -216,6 +220,49 @@ export default function MusicDirector() {
     () => tracks.find((track) => track.id === currentTrackId) ?? null,
     [tracks, currentTrackId],
   );
+
+  const captureSequencePositions = () => {
+    const list = sequenceListRef.current;
+    if (!list) return;
+    const positions = new Map<string, DOMRect>();
+    list.querySelectorAll<HTMLElement>('[data-sequence-id]').forEach((element) => {
+      const id = element.dataset.sequenceId;
+      if (id) positions.set(id, element.getBoundingClientRect());
+    });
+    previousSequenceRectsRef.current = positions;
+  };
+
+  useLayoutEffect(() => {
+    const previous = previousSequenceRectsRef.current;
+    if (!previous?.size) return;
+    previousSequenceRectsRef.current = null;
+
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const list = sequenceListRef.current;
+    if (!list) return;
+
+    list.querySelectorAll<HTMLElement>('[data-sequence-id]').forEach((element) => {
+      const id = element.dataset.sequenceId;
+      if (!id) return;
+      const before = previous.get(id);
+      if (!before) return;
+      const after = element.getBoundingClientRect();
+      const deltaY = before.top - after.top;
+      const deltaX = before.left - after.left;
+      if (Math.abs(deltaY) < 1 && Math.abs(deltaX) < 1) return;
+
+      element.animate(
+        [
+          { transform: `translate(${deltaX}px, ${deltaY}px)` },
+          { transform: 'translate(0, 0)' },
+        ],
+        {
+          duration: 280,
+          easing: 'cubic-bezier(0.2, 0.75, 0.25, 1)',
+        },
+      );
+    });
+  }, [queueOrder]);
 
   const sequenceItems = useMemo(() => {
     const currentIndex = queueOrder.indexOf(currentTrackId);
@@ -1094,29 +1141,45 @@ export default function MusicDirector() {
     }
   };
 
-  const moveTrackBefore = (draggedId: string, targetId: string) => {
+  const moveTrackAtPosition = (draggedId: string, targetId: string, position: 'before' | 'after') => {
     if (!draggedId || !targetId || draggedId === targetId) return;
     const next = [...queueOrderRef.current];
     const from = next.indexOf(draggedId);
-    const to = next.indexOf(targetId);
-    if (from < 0 || to < 0) return;
+    if (from < 0 || !next.includes(targetId)) return;
+
     const [moved] = next.splice(from, 1);
-    next.splice(to, 0, moved);
+    const targetIndex = next.indexOf(targetId);
+    if (targetIndex < 0) return;
+    next.splice(targetIndex + (position === 'after' ? 1 : 0), 0, moved);
+    if (next.every((id, index) => id === queueOrderRef.current[index])) return;
+
+    captureSequencePositions();
     queueOrderRef.current = next;
     setQueueOrder(next);
   };
 
   const moveTrackToEnd = (draggedId: string) => {
     if (!draggedId) return;
-    const next = queueOrderRef.current.filter((id) => id !== draggedId);
-    if (next.length === queueOrderRef.current.length) return;
-    next.push(draggedId);
+    const next = [...queueOrderRef.current];
+    const from = next.indexOf(draggedId);
+    if (from < 0 || from === next.length - 1) return;
+    const [moved] = next.splice(from, 1);
+    next.push(moved);
+    captureSequencePositions();
     queueOrderRef.current = next;
     setQueueOrder(next);
   };
 
+  const finishTrackDrag = () => {
+    draggedTrackIdRef.current = '';
+    setDraggedTrackId('');
+    setSequenceDropTarget(null);
+  };
+
   const handleTrackDragStart = (event: DragEvent, trackId: string) => {
     draggedTrackIdRef.current = trackId;
+    setDraggedTrackId(trackId);
+    setSequenceDropTarget(null);
     event.dataTransfer.effectAllowed = 'move';
     event.dataTransfer.setData('text/plain', trackId);
   };
@@ -1125,7 +1188,10 @@ export default function MusicDirector() {
     event.preventDefault();
     event.stopPropagation();
     const draggedId = event.dataTransfer.getData('text/plain') || draggedTrackIdRef.current;
-    moveTrackBefore(draggedId, targetId);
+    const bounds = event.currentTarget.getBoundingClientRect();
+    const position = event.clientY < bounds.top + bounds.height / 2 ? 'before' : 'after';
+    moveTrackAtPosition(draggedId, targetId, position);
+    setSequenceDropTarget(null);
     draggedTrackIdRef.current = '';
   };
 
@@ -1238,20 +1304,38 @@ export default function MusicDirector() {
                 {sequenceItems.length > 0 && <span className="queue-count">{sequenceItems.length}</span>}
               </div>
               {sequenceItems.length > 0 ? (
-                <div className="queue-list sequence-list" onDragOver={(event) => event.preventDefault()} onDrop={(event) => {
-                  event.preventDefault();
-                  if (event.target !== event.currentTarget) return;
-                  const draggedId = event.dataTransfer.getData('text/plain') || draggedTrackIdRef.current;
-                  if (draggedId) moveTrackToEnd(draggedId);
-                  draggedTrackIdRef.current = '';
-                }}>
+                <div
+                  className={`queue-list sequence-list ${draggedTrackId ? 'sequence-list-dragging' : ''}`}
+                  ref={sequenceListRef}
+                  onDragOver={(event) => event.preventDefault()}
+                  onDrop={(event) => {
+                    event.preventDefault();
+                    if (event.target !== event.currentTarget) return;
+                    const draggedId = event.dataTransfer.getData('text/plain') || draggedTrackIdRef.current;
+                    if (draggedId) moveTrackToEnd(draggedId);
+                    setSequenceDropTarget(null);
+                    draggedTrackIdRef.current = '';
+                  }}
+                >
                   {sequenceItems.map(({ track, index, status }) => (
                     <div
-                      className={`sequence-item sequence-item-${status}`}
+                      className={`sequence-item sequence-item-${status} ${draggedTrackId === track.id ? 'sequence-item-dragging' : ''} ${sequenceDropTarget?.trackId === track.id ? `sequence-item-drop-${sequenceDropTarget.position}` : ''}`}
                       key={track.id}
+                      data-sequence-id={track.id}
                       draggable={status === 'upcoming'}
                       onDragStart={(event) => handleTrackDragStart(event, track.id)}
-                      onDragOver={(event) => { if (status === 'upcoming') event.preventDefault(); }}
+                      onDragEnd={finishTrackDrag}
+                      onDragOver={(event) => {
+                        if (status !== 'upcoming' || !draggedTrackIdRef.current || draggedTrackIdRef.current === track.id) return;
+                        event.preventDefault();
+                        const bounds = event.currentTarget.getBoundingClientRect();
+                        const position = event.clientY < bounds.top + bounds.height / 2 ? 'before' : 'after';
+                        setSequenceDropTarget((current) =>
+                          current?.trackId === track.id && current.position === position
+                            ? current
+                            : { trackId: track.id, position },
+                        );
+                      }}
                       onDrop={(event) => { if (status === 'upcoming') handleTrackDrop(event, track.id); }}
                     >
                       <span className="sequence-item-marker" aria-hidden="true">
@@ -1335,7 +1419,7 @@ export default function MusicDirector() {
                   {filteredTracks.map((track, index) => {
                     const active = track.id === currentTrackId;
                     return (
-                      <div key={track.id} className={`library-track-row ${active ? 'library-track-active' : ''}`} role="listitem" draggable onDragStart={(event) => handleTrackDragStart(event, track.id)}>
+                      <div key={track.id} className={`library-track-row ${active ? 'library-track-active' : ''}`} role="listitem" draggable onDragStart={(event) => handleTrackDragStart(event, track.id)} onDragEnd={finishTrackDrag}>
                         <button className={`library-row-play ${active ? 'library-row-play-active' : ''}`} type="button" onClick={() => active ? void togglePlay() : void playQueuedTrack(track.id)} aria-label={active && isPlaying ? `Pause ${track.name}` : `Play ${track.name}`}>
                           {active && isPlaying ? <Pause size={15} fill="currentColor" /> : <Play size={15} fill="currentColor" />}
                         </button>
