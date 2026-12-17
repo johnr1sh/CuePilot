@@ -44,10 +44,10 @@ import {
   saveDirectoryHandle,
   scanAudioDirectory,
 } from '@/lib/audio-files';
+import { getNextQueueTarget, normalizeQueueOrder, reorderQueueForSelection } from '@/lib/queue-logic.mjs';
 import { type CSSProperties, type DragEvent, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 
 const LIBRARY_STATE_KEY = 'cuepilot-library-state-v2';
-const QUEUE_CONSUME_THRESHOLD_SECONDS = 60;
 
 type PlaybackClock = { startedAt: number | null; elapsedSeconds: number };
 
@@ -484,27 +484,16 @@ export default function MusicDirector() {
   );
 
   const prepareQueueSelection = useCallback((trackId: string) => {
-    const order = [...queueOrderRef.current];
-    const currentId = currentTrackIdRef.current;
-    if (!trackId || trackId === currentId) return;
-
-    const currentIndex = order.indexOf(currentId);
-    if (!currentId || currentIndex < 0) {
-      const nextOrder = [trackId, ...order.filter((id) => id !== trackId)];
-      queueOrderRef.current = nextOrder;
-      setQueueOrder(nextOrder);
-      return;
-    }
-
-    const completed = order.slice(0, currentIndex).filter((id) => id !== trackId);
-    const upcoming = order.slice(currentIndex + 1).filter((id) => id !== trackId);
-    const playedSeconds = playbackClockElapsed(playbackClockRef.current);
-
-    // Keep every other cue in its original relative order. If the interrupted track
-    // has played for under a minute, return it immediately after the selected cue.
-    const nextOrder = playedSeconds < QUEUE_CONSUME_THRESHOLD_SECONDS
-      ? [...completed, trackId, currentId, ...upcoming]
-      : [...completed, currentId, trackId, ...upcoming];
+    const nextOrder = reorderQueueForSelection(
+      queueOrderRef.current,
+      currentTrackIdRef.current,
+      trackId,
+      playbackClockElapsed(playbackClockRef.current),
+    );
+    if (
+      nextOrder.length === queueOrderRef.current.length &&
+      nextOrder.every((id, index) => id === queueOrderRef.current[index])
+    ) return;
 
     queueOrderRef.current = nextOrder;
     setQueueOrder(nextOrder);
@@ -705,19 +694,17 @@ export default function MusicDirector() {
   const playNext = useCallback(
     async (naturalEnd = false) => {
       const order = queueOrderRef.current;
-      if (!order.length) return;
-      const currentIndex = order.indexOf(currentTrackIdRef.current);
-      const hasCurrentTrack = currentIndex >= 0;
-      let nextIndex = hasCurrentTrack ? currentIndex + 1 : 0;
-      const wrapsQueue = hasCurrentTrack && nextIndex >= order.length;
-      if (wrapsQueue) {
-        if (!repeatLibrary) {
-          if (naturalEnd) setIsPlaying(false);
-          return;
-        }
-        nextIndex = 0;
+      const { trackId, wraps: wrapsQueue } = getNextQueueTarget(
+        order,
+        currentTrackIdRef.current,
+        repeatLibrary,
+      );
+      if (!trackId) {
+        if (naturalEnd) setIsPlaying(false);
+        return;
       }
-      const next = tracksRef.current.find((track) => track.id === order[nextIndex]);
+
+      const next = tracksRef.current.find((track) => track.id === trackId);
       if (!next) return;
 
       // Manual Next applies the same 60-second rule as selecting a queued item.
@@ -969,10 +956,7 @@ export default function MusicDirector() {
       playbackHistoryRef.current = Array.isArray(saved.playbackHistoryIds)
         ? saved.playbackHistoryIds.filter((id): id is string => typeof id === 'string' && available.has(id)).slice(-100)
         : [];
-      const preferredOrder = Array.isArray(saved.queueOrder)
-        ? saved.queueOrder.filter((id): id is string => typeof id === 'string' && available.has(id))
-        : [];
-      const nextOrder = [...preferredOrder, ...availableIds.filter((id) => !preferredOrder.includes(id))];
+      const nextOrder = normalizeQueueOrder(saved.queueOrder, availableIds);
       queueOrderRef.current = nextOrder;
       setQueueOrder(nextOrder);
 
