@@ -216,6 +216,9 @@
 .console-logo-mark{width:66px;height:66px;flex:0 0 66px;display:grid;place-items:center;border-radius:19px;background:var(--lime);color:var(--green)}
 .console-logo-wordmark{color:var(--green);font:800 clamp(29px,3.5vw,40px)/1 Manrope,sans-serif;letter-spacing:-2px}
 .console-logo-wordmark>span{color:#6a9a36}
+.console-logo-copy{display:flex;min-width:0;flex-direction:column;align-items:flex-start;gap:8px}
+.console-logo-credit{color:#87948b;font-size:10px;font-weight:500;letter-spacing:.35px;line-height:1.3}
+.console-logo-credit strong{color:#637b64;font-weight:700}
 .player-console>.player-card{padding-top:13px}
 .player-console .transport-side{display:flex;align-items:center;gap:6px}
 .player-console .transport-side .subtle-icon-button{width:30px;height:30px}
