@@ -4,11 +4,13 @@ function uniqueStrings(values) {
   const seen = new Set();
   const result = [];
   const source = Array.isArray(values) ? values : [];
+
   for (const value of source) {
-    if (typeof value !== "string" || value.length === 0 || seen.has(value)) continue;
+    if (typeof value !== 'string' || value.length === 0 || seen.has(value)) continue;
     seen.add(value);
     result.push(value);
   }
+
   return result;
 }
 
@@ -21,6 +23,7 @@ export function normalizeQueueOrder(savedOrder, availableTrackIds) {
   const availableSet = new Set(available);
   const preferred = uniqueStrings(savedOrder).filter((id) => availableSet.has(id));
   const preferredSet = new Set(preferred);
+
   return [...preferred, ...available.filter((id) => !preferredSet.has(id))];
 }
 
@@ -38,7 +41,7 @@ export function reorderQueueForSelection(
   consumeThresholdSeconds = QUEUE_CONSUME_THRESHOLD_SECONDS,
 ) {
   const order = uniqueStrings(queueOrder);
-  if (typeof selectedTrackId !== "string" || selectedTrackId.length === 0) return order;
+  if (typeof selectedTrackId !== 'string' || selectedTrackId.length === 0) return order;
   if (selectedTrackId === currentTrackId) return order;
   if (!order.includes(selectedTrackId)) order.push(selectedTrackId);
 
