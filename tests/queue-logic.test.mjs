@@ -73,3 +73,7 @@ test("resolves sequential playback and repeat-library wrapping", () => {
     wraps: false,
   });
 });
+
+test("ignores malformed persisted queue data", () => {
+  assert.deepEqual(normalizeQueueOrder({ not: "an array" }, ["a", "b"]), ["a", "b"]);
+});
