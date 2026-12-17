@@ -3,7 +3,8 @@ export const QUEUE_CONSUME_THRESHOLD_SECONDS = 60;
 function uniqueStrings(values) {
   const seen = new Set();
   const result = [];
-  for (const value of values ?? []) {
+  const source = Array.isArray(values) ? values : [];
+  for (const value of source) {
     if (typeof value !== "string" || value.length === 0 || seen.has(value)) continue;
     seen.add(value);
     result.push(value);
