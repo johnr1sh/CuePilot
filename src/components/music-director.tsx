@@ -1294,7 +1294,10 @@ export default function MusicDirector() {
               </div>
               <div className="console-logo" aria-label="CuePilot">
                 <span className="console-logo-mark"><AudioWaveform size={34} strokeWidth={2.1} /></span>
-                <span className="console-logo-wordmark">cuepilot<span>.</span></span>
+                <div className="console-logo-copy">
+                  <span className="console-logo-wordmark">cuepilot<span>.</span></span>
+                  <span className="console-logo-credit">Developed by: <strong>John Rish Ladica</strong></span>
+                </div>
               </div>
 
               <div className="player-progress">
