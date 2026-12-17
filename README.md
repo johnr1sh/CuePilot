@@ -54,9 +54,12 @@ Open http://localhost:3000.
 Check the project with:
 
 ```bash
+npm test
 npm run typecheck
 npm run build
 ```
+
+Queue interruption, queue restoration, and repeat-library decisions are covered by built-in Node.js tests.
 
 No environment variables or Supabase project are required for local playback. `.env.example` reserves optional Supabase URL and anon-key variables for a future cloud-sync or multi-device setlist feature. Never put a Supabase service-role key in browser code.
 
@@ -77,7 +80,11 @@ CuePilot/
 │   │   └── music-director.tsx
 │   └── lib/
 │       ├── audio-files.ts
+│       ├── queue-logic.mjs
+│       ├── queue-logic.d.mts
 │       └── supabase.ts
+├── tests/
+│   └── queue-logic.test.mjs
 ├── .env.example
 ├── next.config.ts
 ├── package.json
