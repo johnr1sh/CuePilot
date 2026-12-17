@@ -44,7 +44,11 @@ import {
   saveDirectoryHandle,
   scanAudioDirectory,
 } from '@/lib/audio-files';
-import { getNextQueueTarget, normalizeQueueOrder, reorderQueueForSelection } from '@/lib/queue-logic.mjs';
+import {
+  getNextQueueTarget,
+  normalizeQueueOrder,
+  reorderQueueForSelection,
+} from '@/lib/queue-logic.mjs';
 import { type CSSProperties, type DragEvent, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 
 const LIBRARY_STATE_KEY = 'cuepilot-library-state-v2';
