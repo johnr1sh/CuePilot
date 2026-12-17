@@ -1,79 +1,79 @@
-import assert from "node:assert/strict";
-import test from "node:test";
+import assert from 'node:assert/strict';
+import test from 'node:test';
 import {
   getNextQueueTarget,
   normalizeQueueOrder,
   reorderQueueForSelection,
-} from "../src/lib/queue-logic.mjs";
+} from '../src/lib/queue-logic.mjs';
 
-test("restores saved order, removes stale and duplicate IDs, and appends new tracks", () => {
+test('restores saved order, removes stale and duplicate IDs, and appends new tracks', () => {
   assert.deepEqual(
-    normalizeQueueOrder(["b", "missing", "b", "a"], ["a", "b", "c", "c"]),
-    ["b", "a", "c"],
+    normalizeQueueOrder(['b', 'missing', 'b', 'a'], ['a', 'b', 'c', 'c']),
+    ['b', 'a', 'c'],
   );
 });
 
-test("returns an interrupted cue immediately after the selected cue before 60 seconds", () => {
+test('returns an interrupted cue immediately after the selected cue before 60 seconds', () => {
   assert.deepEqual(
-    reorderQueueForSelection(["a", "b", "c", "d"], "b", "d", 59.99),
-    ["a", "d", "b", "c"],
+    reorderQueueForSelection(['a', 'b', 'c', 'd'], 'b', 'd', 59.99),
+    ['a', 'd', 'b', 'c'],
   );
 });
 
-test("treats exactly 60 seconds as consumed", () => {
+test('treats exactly 60 seconds as consumed', () => {
   assert.deepEqual(
-    reorderQueueForSelection(["a", "b", "c", "d"], "b", "d", 60),
-    ["a", "b", "d", "c"],
+    reorderQueueForSelection(['a', 'b', 'c', 'd'], 'b', 'd', 60),
+    ['a', 'b', 'd', 'c'],
   );
 });
 
-test("moves a previously completed cue to the playhead without losing queue order", () => {
+test('moves a previously completed cue to the playhead without losing queue order', () => {
   assert.deepEqual(
-    reorderQueueForSelection(["a", "b", "c"], "b", "a", 20),
-    ["a", "b", "c"],
+    reorderQueueForSelection(['a', 'b', 'c'], 'b', 'a', 20),
+    ['a', 'b', 'c'],
   );
   assert.deepEqual(
-    reorderQueueForSelection(["a", "b", "c"], "b", "a", 60),
-    ["b", "a", "c"],
-  );
-});
-
-test("starts with the selected cue when there is no valid current cue", () => {
-  assert.deepEqual(
-    reorderQueueForSelection(["a", "b", "c"], "", "c", 0),
-    ["c", "a", "b"],
+    reorderQueueForSelection(['a', 'b', 'c'], 'b', 'a', 60),
+    ['b', 'a', 'c'],
   );
 });
 
-test("keeps queue IDs unique and includes a selected cue that was not queued", () => {
-  const next = reorderQueueForSelection(["a", "b", "b"], "a", "c", 10);
-  assert.deepEqual(next, ["c", "a", "b"]);
+test('starts with the selected cue when there is no valid current cue', () => {
+  assert.deepEqual(
+    reorderQueueForSelection(['a', 'b', 'c'], '', 'c', 0),
+    ['c', 'a', 'b'],
+  );
+});
+
+test('keeps queue IDs unique and includes a selected cue that was not queued', () => {
+  const next = reorderQueueForSelection(['a', 'b', 'b'], 'a', 'c', 10);
+  assert.deepEqual(next, ['c', 'a', 'b']);
   assert.equal(new Set(next).size, next.length);
 });
 
-test("resolves sequential playback and repeat-library wrapping", () => {
-  assert.deepEqual(getNextQueueTarget(["a", "b", "c"], "b", false), {
-    trackId: "c",
+test('resolves sequential playback and repeat-library wrapping', () => {
+  assert.deepEqual(getNextQueueTarget(['a', 'b', 'c'], 'b', false), {
+    trackId: 'c',
     wraps: false,
   });
-  assert.deepEqual(getNextQueueTarget(["a", "b", "c"], "c", true), {
-    trackId: "a",
+  assert.deepEqual(getNextQueueTarget(['a', 'b', 'c'], 'c', true), {
+    trackId: 'a',
     wraps: true,
   });
-  assert.deepEqual(getNextQueueTarget(["a", "b", "c"], "c", false), {
+  assert.deepEqual(getNextQueueTarget(['a', 'b', 'c'], 'c', false), {
     trackId: null,
     wraps: false,
   });
-  assert.deepEqual(getNextQueueTarget(["a", "b", "c"], "unknown", false), {
-    trackId: "a",
+  assert.deepEqual(getNextQueueTarget(['a', 'b', 'c'], 'unknown', false), {
+    trackId: 'a',
     wraps: false,
   });
-  assert.deepEqual(getNextQueueTarget([], "", true), {
+  assert.deepEqual(getNextQueueTarget([], '', true), {
     trackId: null,
     wraps: false,
   });
 });
 
-test("ignores malformed persisted queue data", () => {
-  assert.deepEqual(normalizeQueueOrder({ not: "an array" }, ["a", "b"]), ["a", "b"]);
+test('ignores malformed persisted queue data', () => {
+  assert.deepEqual(normalizeQueueOrder({ not: 'an array' }, ['a', 'b']), ['a', 'b']);
 });
