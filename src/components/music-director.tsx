@@ -53,6 +53,7 @@ import { formatCueTimestamp, normalizeCueEntries, parseCueLines } from '@/lib/cu
 import { type CSSProperties, type DragEvent, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 
 const LIBRARY_STATE_KEY = 'cuepilot-library-state-v2';
+const BUMPER_FADE_SECONDS = 0.5;
 
 type PlaybackClock = { startedAt: number | null; elapsedSeconds: number };
 type TrackCue = { seconds: number; title: string };
@@ -587,7 +588,7 @@ export default function MusicDirector() {
         if (requestId !== playbackRequestRef.current) return;
         setIsPlaying(true);
         if (options?.fadeIn !== false) {
-          setDeckGain(deck, 1, fadeInSeconds);
+          setDeckGain(deck, 1, bumperTrackIds.has(track.id) ? BUMPER_FADE_SECONDS : fadeInSeconds);
         }
         startPlaybackClock(playbackClockRef.current);
       } catch {
@@ -596,7 +597,7 @@ export default function MusicDirector() {
         notify('Playback was blocked by the browser. Press Play again to start the track.');
       }
     },
-    [ensureAudioGraph, fadeInSeconds, loopTrack, masterVolume, notify, playbackRate, setDeckGain, updateCurrentTrack],
+    [bumperTrackIds, ensureAudioGraph, fadeInSeconds, loopTrack, masterVolume, notify, playbackRate, setDeckGain, updateCurrentTrack],
   );
 
   const prepareQueueSelection = useCallback((trackId: string) => {
@@ -719,7 +720,8 @@ export default function MusicDirector() {
     const audio = audioRefs.current[deck];
     if (!audio || audio.paused) return;
     if (fadeStopTimerRef.current !== null) window.clearTimeout(fadeStopTimerRef.current);
-    setDeckGain(deck, 0, fadeOutSeconds);
+    const activeFadeOutSeconds = bumperTrackIds.has(currentTrackIdRef.current) ? BUMPER_FADE_SECONDS : fadeOutSeconds;
+    setDeckGain(deck, 0, activeFadeOutSeconds);
     fadeStopTimerRef.current = window.setTimeout(() => {
       if (requestId !== playbackRequestRef.current || activeDeckRef.current !== deck) return;
       pausePlaybackClock(playbackClockRef.current);
@@ -729,8 +731,8 @@ export default function MusicDirector() {
       setIsPlaying(false);
       setDeckGain(deck, 1, 0);
       fadeStopTimerRef.current = null;
-    }, fadeOutSeconds * 1000 + 80);
-  }, [fadeOutSeconds, setDeckGain]);
+    }, activeFadeOutSeconds * 1000 + 80);
+  }, [bumperTrackIds, fadeOutSeconds, setDeckGain]);
 
   const startFadeIn = useCallback(() => {
     cueSeekInProgressRef.current = false;
@@ -770,14 +772,16 @@ export default function MusicDirector() {
 
       const hasGraph = await ensureAudioGraph();
       if (requestId !== playbackRequestRef.current) return false;
-      if (!hasGraph || crossfadeSeconds <= 0) {
+      const bumperTransition = bumperTrackIds.has(currentTrackIdRef.current) || bumperTrackIds.has(track.id);
+      const transitionSeconds = bumperTransition ? BUMPER_FADE_SECONDS : crossfadeSeconds;
+      if (!hasGraph || transitionSeconds <= 0) {
         const outgoingTrackId = currentTrackIdRef.current;
         fadeOutAndStop(true);
         pendingTransitionTimerRef.current = window.setTimeout(() => {
           pendingTransitionTimerRef.current = null;
           if (requestId !== playbackRequestRef.current || activeDeckRef.current !== outgoingDeck || currentTrackIdRef.current !== outgoingTrackId) return;
           void playTrack(trackId, { fadeIn: true, deck: outgoingDeck });
-        }, fadeOutSeconds * 1000 + 120);
+        }, (bumperTransition ? BUMPER_FADE_SECONDS : fadeOutSeconds) * 1000 + 120);
         return true;
       }
 
@@ -798,8 +802,8 @@ export default function MusicDirector() {
           }
           return false;
         }
-        setDeckGain(outgoingDeck, 0, crossfadeSeconds);
-        setDeckGain(incomingDeck, 1, crossfadeSeconds);
+        setDeckGain(outgoingDeck, 0, transitionSeconds);
+        setDeckGain(incomingDeck, 1, transitionSeconds);
         updateCurrentTrack(track.id);
         activeDeckRef.current = incomingDeck;
         setActiveDeck(incomingDeck);
@@ -812,14 +816,14 @@ export default function MusicDirector() {
             outgoingAudio.currentTime = 0;
             setDeckGain(outgoingDeck, 0, 0);
           }
-        }, crossfadeSeconds * 1000 + 100);
+        }, transitionSeconds * 1000 + 100);
         return true;
       } catch {
         if (requestId === playbackRequestRef.current) notify('Crossfade could not start. Try selecting the track and pressing Play.');
         return false;
       }
     },
-    [crossfadeSeconds, ensureAudioGraph, fadeOutAndStop, fadeOutSeconds, loopTrack, notify, playTrack, playbackRate, setDeckGain, updateCurrentTrack],
+    [bumperTrackIds, crossfadeSeconds, ensureAudioGraph, fadeOutAndStop, fadeOutSeconds, loopTrack, notify, playTrack, playbackRate, setDeckGain, updateCurrentTrack],
   );
 
   const playNext = useCallback(
