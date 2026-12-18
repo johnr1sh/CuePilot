@@ -49,13 +49,16 @@ import {
   normalizeQueueOrder,
   reorderQueueForSelection,
 } from '@/lib/queue-logic.mjs';
+import { formatCueTimestamp, normalizeCueEntries, parseCueLines } from '@/lib/cue-markers.mjs';
 import { type CSSProperties, type DragEvent, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 
 const LIBRARY_STATE_KEY = 'cuepilot-library-state-v2';
 
 type PlaybackClock = { startedAt: number | null; elapsedSeconds: number };
+type TrackCue = { seconds: number; title: string };
 
 type SavedLibraryState = {
+  trackCues?: Record<string, TrackCue[]>;
   queueOrder?: string[];
   currentTrackId?: string;
   bumperTrackIds?: string[];
@@ -167,6 +170,7 @@ export default function MusicDirector() {
   const fadeStopTimerRef = useRef<number | null>(null);
   const pendingTransitionTimerRef = useRef<number | null>(null);
   const playbackRequestRef = useRef(0);
+  const cueSeekInProgressRef = useRef(false);
 
   const [tracks, setTracks] = useState<AudioTrack[]>([]);
   const [queueOrder, setQueueOrder] = useState<string[]>([]);
@@ -203,6 +207,8 @@ export default function MusicDirector() {
   const [savedFolderAvailable, setSavedFolderAvailable] = useState(false);
   const [preferencesLoaded, setPreferencesLoaded] = useState(false);
   const [savedFolderName, setSavedFolderName] = useState('');
+  const [trackCues, setTrackCues] = useState<Record<string, TrackCue[]>>({});
+  const [cueDraft, setCueDraft] = useState('');
 
   useEffect(() => {
     if (!shortcutsOpen) return;
@@ -225,6 +231,11 @@ export default function MusicDirector() {
   const currentTrack = useMemo(
     () => tracks.find((track) => track.id === currentTrackId) ?? null,
     [tracks, currentTrackId],
+  );
+  const currentCues = trackCues[currentTrackId] ?? [];
+  const activeCueIndex = currentCues.reduce(
+    (activeIndex, cue, index) => cue.seconds <= currentTime ? index : activeIndex,
+    -1,
   );
 
   const captureSequencePositions = () => {
@@ -417,6 +428,104 @@ export default function MusicDirector() {
     }, 24);
   }, [masterVolume]);
 
+  const seekToCue = useCallback(async (targetSeconds: number) => {
+    const deck = activeDeckRef.current;
+    const audio = audioRefs.current[deck];
+    const track = tracksRef.current.find((item) => item.id === currentTrackIdRef.current);
+    if (!audio || !track) return;
+
+    const audioDuration = Number.isFinite(audio.duration) && audio.duration > 0 ? audio.duration : 0;
+    if (audioDuration > 0 && targetSeconds >= audioDuration) {
+      notify('That cue is at or beyond the end of this track.');
+      return;
+    }
+    const target = Math.max(0, targetSeconds);
+
+    cueSeekInProgressRef.current = true;
+    const requestId = ++playbackRequestRef.current;
+    if (pendingTransitionTimerRef.current !== null) {
+      window.clearTimeout(pendingTransitionTimerRef.current);
+      pendingTransitionTimerRef.current = null;
+    }
+    if (fadeStopTimerRef.current !== null) {
+      window.clearTimeout(fadeStopTimerRef.current);
+      fadeStopTimerRef.current = null;
+    }
+
+    const hasGraph = await ensureAudioGraph();
+    if (requestId !== playbackRequestRef.current) return;
+
+    const fadeDownDuration = audio.paused ? 0 : fadeOutSeconds;
+    setDeckGain(deck, 0, fadeDownDuration);
+    if (fadeDownDuration > 0) {
+      await new Promise<void>((resolve) => window.setTimeout(resolve, fadeDownDuration * 1000));
+    }
+    if (requestId !== playbackRequestRef.current) return;
+
+    pausePlaybackClock(playbackClockRef.current);
+    audio.pause();
+    try {
+      audio.currentTime = target;
+    } catch {
+      cueSeekInProgressRef.current = false;
+      setDeckGain(deck, 1, 0);
+      notify('Cue jump failed because the audio position is not ready yet.');
+      return;
+    }
+    resetPlaybackClock(playbackClockRef.current);
+    setCurrentTime(target);
+    setDeckGain(deck, 0, 0);
+    if (!hasGraph) audio.volume = 0;
+
+    try {
+      await audio.play();
+      if (requestId !== playbackRequestRef.current) return;
+      startPlaybackClock(playbackClockRef.current);
+      setIsPlaying(true);
+      setDeckGain(deck, 1, fadeInSeconds);
+      cueSeekInProgressRef.current = false;
+      notify(`Jumped to ${formatCueTimestamp(target)} — ${track.name}`);
+    } catch {
+      if (requestId !== playbackRequestRef.current) return;
+      cueSeekInProgressRef.current = false;
+      setDeckGain(deck, 1, 0);
+      if (!hasGraph) audio.volume = masterVolume / 100;
+      setIsPlaying(false);
+      notify('The cue position was selected, but playback could not start. Press Play to resume.');
+    }
+  }, [ensureAudioGraph, fadeInSeconds, fadeOutSeconds, masterVolume, notify, setDeckGain]);
+
+  const addCueLines = useCallback(() => {
+    if (!currentTrackId || !cueDraft.trim()) return;
+    const validDuration = duration > 0 ? duration : Number.POSITIVE_INFINITY;
+    const parsed = parseCueLines(cueDraft, validDuration);
+    const merged = normalizeCueEntries([...currentCues, ...parsed], validDuration);
+    const addedCount = merged.length - currentCues.length;
+    if (addedCount <= 0) {
+      notify('No new cue points were added. Use one line per cue, such as 1:30 - Chorus.');
+      return;
+    }
+    setTrackCues((current) => ({ ...current, [currentTrackId]: merged }));
+    setCueDraft('');
+    const lineCount = cueDraft.split(/\r?\n/).filter((line) => line.trim()).length;
+    const skippedCount = Math.max(0, lineCount - addedCount);
+    notify(`Added ${addedCount} cue ${addedCount === 1 ? 'point' : 'points'}${skippedCount ? `; skipped ${skippedCount} invalid or duplicate ${skippedCount === 1 ? 'line' : 'lines'}` : ''}.`);
+  }, [currentCues, currentTrackId, cueDraft, duration, notify]);
+
+  const removeCue = useCallback((seconds: number, title: string) => {
+    if (!currentTrackId) return;
+    setTrackCues((current) => ({
+      ...current,
+      [currentTrackId]: (current[currentTrackId] ?? []).filter(
+        (cue) => cue.seconds !== seconds || cue.title !== title,
+      ),
+    }));
+  }, [currentTrackId]);
+
+  useEffect(() => {
+    setCueDraft('');
+  }, [currentTrackId]);
+
   const updateCurrentTrack = useCallback((trackId: string) => {
     const previousId = currentTrackIdRef.current;
     if (previousId !== trackId) {
@@ -435,6 +544,7 @@ export default function MusicDirector() {
 
   const playTrack = useCallback(
     async (trackId: string, options?: { fadeIn?: boolean; deck?: number }) => {
+      cueSeekInProgressRef.current = false;
       const requestId = ++playbackRequestRef.current;
       if (pendingTransitionTimerRef.current !== null) {
         window.clearTimeout(pendingTransitionTimerRef.current);
@@ -510,6 +620,7 @@ export default function MusicDirector() {
   }, [playTrack, prepareQueueSelection]);
 
   const togglePlay = useCallback(async () => {
+    cueSeekInProgressRef.current = false;
     const requestId = ++playbackRequestRef.current;
     if (pendingTransitionTimerRef.current !== null) {
       window.clearTimeout(pendingTransitionTimerRef.current);
@@ -563,6 +674,7 @@ export default function MusicDirector() {
   }, [ensureAudioGraph, fadeInSeconds, masterVolume, notify, playTrack, setDeckGain]);
 
   const stopPlayback = useCallback(() => {
+    cueSeekInProgressRef.current = false;
     playbackRequestRef.current += 1;
     if (pendingTransitionTimerRef.current !== null) {
       window.clearTimeout(pendingTransitionTimerRef.current);
@@ -585,6 +697,7 @@ export default function MusicDirector() {
   }, [setDeckGain]);
 
   const fadeOutAndStop = useCallback((preserveRequest = false) => {
+    cueSeekInProgressRef.current = false;
     if (!preserveRequest) playbackRequestRef.current += 1;
     const requestId = playbackRequestRef.current;
     if (pendingTransitionTimerRef.current !== null) {
@@ -913,6 +1026,12 @@ export default function MusicDirector() {
       if (typeof saved.loopTrack === 'boolean') setLoopTrack(saved.loopTrack);
       if (typeof saved.repeatLibrary === 'boolean') setRepeatLibrary(saved.repeatLibrary);
       if (Array.isArray(saved.bumperTrackIds)) setBumperTrackIds(new Set(saved.bumperTrackIds.filter((id): id is string => typeof id === 'string')));
+      if (saved.trackCues && typeof saved.trackCues === 'object' && !Array.isArray(saved.trackCues)) {
+        const restoredCues = Object.fromEntries(
+          Object.entries(saved.trackCues).map(([trackId, cues]) => [trackId, normalizeCueEntries(cues)]),
+        );
+        setTrackCues(restoredCues);
+      }
 
       // Restore cached audio first. Folder permission may need a user gesture after refresh.
       try {
@@ -1004,6 +1123,7 @@ export default function MusicDirector() {
         queueOrder,
         currentTrackId,
         bumperTrackIds: [...bumperTrackIds],
+        trackCues,
         playbackHistoryIds: playbackHistoryRef.current,
         masterVolume,
         playbackRate,
@@ -1016,7 +1136,7 @@ export default function MusicDirector() {
     } catch {
       notify('Player settings could not be saved in this browser.');
     }
-  }, [libraryHydrated, queueOrder, currentTrackId, bumperTrackIds, masterVolume, playbackRate, fadeInSeconds, fadeOutSeconds, crossfadeSeconds, loopTrack, repeatLibrary, notify]);
+  }, [libraryHydrated, queueOrder, currentTrackId, bumperTrackIds, trackCues, masterVolume, playbackRate, fadeInSeconds, fadeOutSeconds, crossfadeSeconds, loopTrack, repeatLibrary, notify]);
 
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
@@ -1103,6 +1223,7 @@ export default function MusicDirector() {
 
   useEffect(() => {
     return () => {
+      cueSeekInProgressRef.current = false;
       playbackRequestRef.current += 1;
       audioRefs.current.forEach((audio) => {
         audio?.pause();
@@ -1188,6 +1309,11 @@ export default function MusicDirector() {
     setBumperTrackIds((current) => {
       const next = new Set(current);
       next.delete(trackId);
+      return next;
+    });
+    setTrackCues((current) => {
+      const next = { ...current };
+      delete next[trackId];
       return next;
     });
     playbackHistoryRef.current = playbackHistoryRef.current.filter((id) => id !== trackId);
@@ -1349,6 +1475,46 @@ export default function MusicDirector() {
                       <label className="timing-label" htmlFor="crossfade">Crossfade between tracks</label>
                       <TimingStepper id="crossfade" label="Crossfade between tracks" value={crossfadeSeconds} min={0} max={10} step={0.5} onChange={setCrossfadeSeconds} />
                     </div>
+                    <section className="cue-editor" aria-label="Track cue points">
+                      <div className="cue-editor-heading">
+                        <div>
+                          <h4>Track cue points</h4>
+                          <p>{currentTrack ? `Add chapters for ${currentTrack.name}` : 'Select a track to add cue points.'}</p>
+                        </div>
+                        <span className="cue-count">{currentCues.length}</span>
+                      </div>
+                      <label className="visually-hidden" htmlFor="cue-lines">Cue timestamps and titles</label>
+                      <textarea
+                        id="cue-lines"
+                        className="cue-lines-input"
+                        rows={3}
+                        value={cueDraft}
+                        onChange={(event) => setCueDraft(event.currentTarget.value)}
+                        placeholder={'1:30 - Verse 2\n2:53 - Chorus'}
+                        disabled={!currentTrack}
+                        spellCheck={false}
+                      />
+                      <div className="cue-editor-actions">
+                        <span>One cue per line · M:SS — title</span>
+                        <button type="button" className="cue-add-button" onClick={addCueLines} disabled={!currentTrack || !cueDraft.trim()}>Add cue points <Plus size={14} /></button>
+                      </div>
+                      {currentCues.length ? (
+                        <ol className="cue-list">
+                          {currentCues.map((cue, index) => (
+                            <li className={`cue-list-item ${index === activeCueIndex ? 'cue-list-item-active' : ''}`} key={`${cue.seconds}-${cue.title}`}>
+                              <button type="button" className="cue-jump-button" onClick={() => void seekToCue(cue.seconds)} disabled={!currentTrack || (duration > 0 && cue.seconds >= duration)} aria-label={`Play ${cue.title} from ${formatCueTimestamp(cue.seconds)}`}>
+                                <span className="cue-time">{formatCueTimestamp(cue.seconds)}</span>
+                                <span className="cue-title">{cue.title}</span>
+                                <Play size={13} />
+                              </button>
+                              <button type="button" className="cue-remove-button" onClick={() => removeCue(cue.seconds, cue.title)} aria-label={`Remove ${cue.title} cue`} title="Remove cue"><X size={14} /></button>
+                            </li>
+                          ))}
+                        </ol>
+                      ) : (
+                        <p className="cue-empty">No cue points yet. Paste chapter times above to create clickable sections.</p>
+                      )}
+                    </section>
                   </div>
                   <div className="advanced-tempo"><section className="control-card tempo-card" id="tempo">
                       <div className="card-heading"><div><h3>Tempo & beat</h3></div><div className="heading-icon tempo-heading-icon"><Timer size={17} /></div></div>
@@ -1507,8 +1673,8 @@ export default function MusicDirector() {
 
       <input ref={audioInputRef} className="visually-hidden" type="file" accept="audio/*,.mp3,.wav,.m4a,.aac,.flac,.ogg,.opus,.aiff,.wma" multiple onChange={(event) => { if (event.target.files) importAudioFiles(event.target.files); event.target.value = ''; }} />
       <input ref={(element) => { folderInputRef.current = element; if (element) { element.setAttribute('webkitdirectory', ''); element.setAttribute('directory', ''); } }} className="visually-hidden" type="file" multiple accept="audio/*,.mp3,.wav,.m4a,.aac,.flac,.ogg,.opus,.aiff,.wma" onChange={(event) => { if (event.target.files) importAudioFiles(event.target.files); event.target.value = ''; }} />
-      <audio ref={(element) => { audioRefs.current[0] = element; }} preload="metadata" onPlay={() => handleAudioPlay(0)} onPause={() => handleAudioPause(0)} onTimeUpdate={() => handleTimeUpdate(0)} onLoadedMetadata={() => deckTrackIdsRef.current[0] && handleMetadata(0, deckTrackIdsRef.current[0])} onEnded={() => { if (activeDeckRef.current === 0) { pausePlaybackClock(playbackClockRef.current); void playNext(true); } }} className="audio-engine" />
-      <audio ref={(element) => { audioRefs.current[1] = element; }} preload="metadata" onPlay={() => handleAudioPlay(1)} onPause={() => handleAudioPause(1)} onTimeUpdate={() => handleTimeUpdate(1)} onLoadedMetadata={() => deckTrackIdsRef.current[1] && handleMetadata(1, deckTrackIdsRef.current[1])} onEnded={() => { if (activeDeckRef.current === 1) { pausePlaybackClock(playbackClockRef.current); void playNext(true); } }} className="audio-engine" />
+      <audio ref={(element) => { audioRefs.current[0] = element; }} preload="metadata" onPlay={() => handleAudioPlay(0)} onPause={() => handleAudioPause(0)} onTimeUpdate={() => handleTimeUpdate(0)} onLoadedMetadata={() => deckTrackIdsRef.current[0] && handleMetadata(0, deckTrackIdsRef.current[0])} onEnded={() => { if (activeDeckRef.current === 0 && !cueSeekInProgressRef.current) { pausePlaybackClock(playbackClockRef.current); void playNext(true); } }} className="audio-engine" />
+      <audio ref={(element) => { audioRefs.current[1] = element; }} preload="metadata" onPlay={() => handleAudioPlay(1)} onPause={() => handleAudioPause(1)} onTimeUpdate={() => handleTimeUpdate(1)} onLoadedMetadata={() => deckTrackIdsRef.current[1] && handleMetadata(1, deckTrackIdsRef.current[1])} onEnded={() => { if (activeDeckRef.current === 1 && !cueSeekInProgressRef.current) { pausePlaybackClock(playbackClockRef.current); void playNext(true); } }} className="audio-engine" />
     </div>
   );
 }
