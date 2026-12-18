@@ -45,7 +45,7 @@ import {
   scanAudioDirectory,
 } from '@/lib/audio-files';
 import {
-  getNextQueueTarget,
+  getNextProgramQueueTarget,
   normalizeQueueOrder,
   reorderQueueForSelection,
 } from '@/lib/queue-logic.mjs';
@@ -159,6 +159,8 @@ export default function MusicDirector() {
   const currentTrackIdRef = useRef('');
   const restorePositionRef = useRef<{ trackId: string; seconds: number } | null>(null);
   const playbackHistoryRef = useRef<string[]>([]);
+  const bumperReturnTrackIdRef = useRef('');
+  const bumperOriginTrackIdRef = useRef('');
   const playbackClockRef = useRef<PlaybackClock>({ startedAt: null, elapsedSeconds: 0 });
   const deckTrackIdsRef = useRef(['', '']);
   const activeDeckRef = useRef(0);
@@ -285,7 +287,10 @@ export default function MusicDirector() {
   }, [queueOrder]);
 
   const sequenceItems = useMemo(() => {
-    const currentIndex = queueOrder.indexOf(currentTrackId);
+    const statusCursorTrackId = bumperTrackIds.has(currentTrackId) && bumperOriginTrackIdRef.current
+      ? bumperOriginTrackIdRef.current
+      : currentTrackId;
+    const currentIndex = queueOrder.indexOf(statusCursorTrackId);
     const byId = new Map(tracks.map((track) => [track.id, track]));
     return queueOrder
       .map((id, index) => {
@@ -572,7 +577,7 @@ export default function MusicDirector() {
         audio.load();
       }
       audio.playbackRate = playbackRate;
-      audio.loop = loopTrack;
+      audio.loop = bumperTrackIds.has(track.id) ? false : loopTrack;
       audio.currentTime = 0;
       if (currentTrackIdRef.current === trackId) resetPlaybackClock(playbackClockRef.current);
       if (!hasGraph) audio.volume = options?.fadeIn === false ? masterVolume / 100 : 0;
@@ -619,8 +624,21 @@ export default function MusicDirector() {
   const playQueuedTrack = useCallback(async (trackId: string) => {
     if (!tracksRef.current.some((track) => track.id === trackId)) return;
     prepareQueueSelection(trackId);
+    if (bumperTrackIds.has(trackId)) {
+      const nextProgram = getNextProgramQueueTarget(
+        queueOrderRef.current,
+        trackId,
+        trackId,
+        repeatLibrary,
+      );
+      bumperOriginTrackIdRef.current = currentTrackIdRef.current;
+      bumperReturnTrackIdRef.current = nextProgram.trackId ?? '';
+    } else {
+      bumperOriginTrackIdRef.current = '';
+      bumperReturnTrackIdRef.current = '';
+    }
     await playTrack(trackId, { fadeIn: true });
-  }, [playTrack, prepareQueueSelection]);
+  }, [bumperTrackIds, playTrack, prepareQueueSelection, repeatLibrary]);
 
   const togglePlay = useCallback(async () => {
     cueSeekInProgressRef.current = false;
@@ -791,7 +809,7 @@ export default function MusicDirector() {
       incomingAudio.load();
       incomingAudio.currentTime = 0;
       incomingAudio.playbackRate = playbackRate;
-      incomingAudio.loop = loopTrack;
+      incomingAudio.loop = bumperTrackIds.has(track.id) ? false : loopTrack;
       setDeckGain(incomingDeck, 0, 0);
       try {
         await incomingAudio.play();
@@ -829,9 +847,43 @@ export default function MusicDirector() {
   const playNext = useCallback(
     async (naturalEnd = false) => {
       const order = queueOrderRef.current;
-      const { trackId, wraps: wrapsQueue } = getNextQueueTarget(
+      const currentId = currentTrackIdRef.current;
+      const currentIsBumper = bumperTrackIds.has(currentId);
+      const bumperId = [...bumperTrackIds][0] ?? null;
+
+      // A completed bumper returns to the program track it was inserted before.
+      if (naturalEnd && currentIsBumper) {
+        const returnId = bumperReturnTrackIdRef.current;
+        bumperReturnTrackIdRef.current = '';
+        bumperOriginTrackIdRef.current = '';
+        if (returnId && tracksRef.current.some((track) => track.id === returnId)) {
+          const returned = await crossfadeTo(returnId);
+          if (!returned) await playTrack(returnId, { fadeIn: true });
+          return;
+        }
+      }
+
+      // Natural program-track endings insert the reusable bumper before the next
+      // program track. The bumper itself is never consumed from the queue.
+      if (naturalEnd && !currentIsBumper && bumperId) {
+        const nextProgram = getNextProgramQueueTarget(order, currentId, bumperId, repeatLibrary);
+        if (nextProgram.trackId) {
+          bumperOriginTrackIdRef.current = currentId;
+          bumperReturnTrackIdRef.current = nextProgram.trackId;
+          const inserted = await crossfadeTo(bumperId);
+          if (!inserted) {
+            bumperReturnTrackIdRef.current = '';
+            bumperOriginTrackIdRef.current = '';
+            await playTrack(nextProgram.trackId, { fadeIn: true });
+          }
+          return;
+        }
+      }
+
+      const { trackId, wraps: wrapsQueue } = getNextProgramQueueTarget(
         order,
-        currentTrackIdRef.current,
+        currentId,
+        bumperId,
         repeatLibrary,
       );
       if (!trackId) {
@@ -842,8 +894,7 @@ export default function MusicDirector() {
       const next = tracksRef.current.find((track) => track.id === trackId);
       if (!next) return;
 
-      // Manual Next applies the same 60-second rule as selecting a queued item.
-      // Natural track endings always count as completed, including short bumper tracks.
+      // Manual Next skips the reusable bumper; only natural program endings insert it.
       const previousOrder = !naturalEnd && !wrapsQueue ? [...queueOrderRef.current] : null;
       if (previousOrder) prepareQueueSelection(next.id);
       if (!naturalEnd && isPlaying && crossfadeSeconds > 0) {
@@ -856,7 +907,7 @@ export default function MusicDirector() {
         await playTrack(next.id, { fadeIn: true });
       }
     },
-    [crossfadeSeconds, crossfadeTo, isPlaying, playTrack, prepareQueueSelection, repeatLibrary],
+    [bumperTrackIds, crossfadeSeconds, crossfadeTo, isPlaying, playTrack, prepareQueueSelection, repeatLibrary],
   );
 
   const playPrevious = useCallback(async () => {
