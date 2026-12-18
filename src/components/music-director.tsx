@@ -1278,6 +1278,11 @@ export default function MusicDirector() {
       track.id === trackId ? { ...track, duration: nextDuration } : track,
     );
     setTracks(tracksRef.current);
+    setTrackCues((current) => {
+      const existing = current[trackId];
+      if (!existing) return current;
+      return { ...current, [trackId]: normalizeCueEntries(existing, nextDuration) };
+    });
     if (trackId === currentTrackIdRef.current && deck === activeDeckRef.current) setDuration(nextDuration);
   };
 
