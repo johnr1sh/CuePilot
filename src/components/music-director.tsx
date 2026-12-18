@@ -1108,11 +1108,13 @@ export default function MusicDirector() {
       setCurrentTrackId(restoredCurrent);
       const restoredTrack = tracksRef.current.find((track) => track.id === restoredCurrent);
       setDuration(restoredTrack?.duration ?? 0);
+      let restoredPositionSeconds = 0;
       if (restoredTrack) {
         const deck = activeDeckRef.current;
         const restoredSeconds = typeof saved.currentTime === 'number' && Number.isFinite(saved.currentTime)
           ? clamp(saved.currentTime, 0, restoredTrack.duration > 0 ? restoredTrack.duration : Number.MAX_SAFE_INTEGER)
           : 0;
+        restoredPositionSeconds = restoredSeconds;
         restorePositionRef.current = { trackId: restoredTrack.id, seconds: restoredSeconds };
         setCurrentTime(restoredSeconds);
         const audio = audioRefs.current[deck];
@@ -1126,6 +1128,9 @@ export default function MusicDirector() {
       }
       setLibraryHydrated(true);
       setPreferencesLoaded(true);
+      if (restoredTrack && restoredPositionSeconds > 0) {
+        notify('Playback session restored. Press Play to resume from your saved position.');
+      }
     };
 
     void restoreLibrary();
@@ -1338,10 +1343,10 @@ export default function MusicDirector() {
       try {
         audio.currentTime = restoredSeconds;
         setCurrentTime(restoredSeconds);
+        restorePositionRef.current = null;
       } catch {
         // Keep the saved position pending until the media element accepts the seek.
       }
-      restorePositionRef.current = null;
     }
     if (trackId === currentTrackIdRef.current && deck === activeDeckRef.current) setDuration(nextDuration);
   };
