@@ -77,3 +77,25 @@ export function getNextQueueTarget(queueOrder, currentTrackId, repeatLibrary) {
 
   return { trackId: null, wraps: false };
 }
+
+
+/**
+ * Resolves the next program track while treating the marked bumper as a reusable
+ * insert rather than a consumable queue item.
+ */
+export function getNextProgramQueueTarget(queueOrder, currentTrackId, bumperTrackId, repeatLibrary) {
+  const order = uniqueStrings(queueOrder).filter((id) => id !== bumperTrackId);
+  if (order.length === 0) return { trackId: null, wraps: false };
+
+  const currentIndex = order.indexOf(currentTrackId);
+  const nextIndex = currentIndex >= 0 ? currentIndex + 1 : 0;
+  if (nextIndex < order.length) {
+    return { trackId: order[nextIndex], wraps: false };
+  }
+
+  if (currentIndex >= 0 && repeatLibrary) {
+    return { trackId: order[0], wraps: true };
+  }
+
+  return { trackId: null, wraps: false };
+}
