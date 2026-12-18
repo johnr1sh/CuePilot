@@ -648,9 +648,18 @@ export default function MusicDirector() {
       setCurrentTime(0);
     }
     if (audio && !audio.paused) {
-      pausePlaybackClock(playbackClockRef.current);
-      audio.pause();
-      setIsPlaying(false);
+      const deck = activeDeckRef.current;
+      const pauseFadeSeconds = 1.5;
+      setDeckGain(deck, 0, pauseFadeSeconds);
+      fadeStopTimerRef.current = window.setTimeout(() => {
+        if (requestId !== playbackRequestRef.current || activeDeckRef.current !== deck) return;
+        pausePlaybackClock(playbackClockRef.current);
+        audio.pause();
+        setCurrentTime(audio.currentTime);
+        setIsPlaying(false);
+        setDeckGain(deck, 1, 0);
+        fadeStopTimerRef.current = null;
+      }, pauseFadeSeconds * 1000 + 80);
       return;
     }
     if (audio.currentTime === 0 || (Number.isFinite(audio.duration) && audio.currentTime >= audio.duration)) {
