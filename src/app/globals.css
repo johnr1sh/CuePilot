@@ -495,3 +495,53 @@
   .cue-list{max-height:250px}
 }
 @media(prefers-reduced-motion:reduce){.cue-list-item,.cue-jump-button{transition:none}}
+
+
+/* CuePilot loading shimmer */
+.cuepilot-loading{position:fixed;inset:0;z-index:1000;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:15px;padding:28px;background:#f8faf6}
+.loading-brand{display:flex;align-items:center;gap:9px;color:#1c4a3b}
+.loading-brand strong{font:800 25px/1 Manrope,sans-serif;letter-spacing:-1px}
+.loading-brand strong span{color:#82a94c}
+.loading-caption{margin:2px 0 15px;color:#839087;font-size:9px;font-weight:800;letter-spacing:1.8px}
+.loading-skeleton{height:13px;max-width:340px;width:min(72vw,340px);border-radius:8px;background:linear-gradient(100deg,#e9eee6 20%,#f8fbf5 38%,#e9eee6 56%);background-size:220% 100%;animation:cuepilot-shimmer 1.35s ease-in-out infinite}
+.loading-skeleton-medium{width:min(48vw,210px)}
+.loading-skeleton-grid{display:grid;grid-template-columns:repeat(3,minmax(65px,100px));gap:9px;margin-top:12px}
+.loading-skeleton-grid i{height:65px;border-radius:10px;background:linear-gradient(100deg,#e9eee6 20%,#f8fbf5 38%,#e9eee6 56%);background-size:220% 100%;animation:cuepilot-shimmer 1.35s ease-in-out infinite}
+.loading-skeleton-grid i:nth-child(2){animation-delay:.15s}.loading-skeleton-grid i:nth-child(3){animation-delay:.3s}
+.loading-footnote{margin-top:8px;color:#89958b;font-size:10px}
+@keyframes cuepilot-shimmer{to{background-position-x:-220%}}
+.theme-toggle{position:absolute;top:16px;right:18px;z-index:5;min-height:34px;display:inline-flex;align-items:center;gap:7px;padding:0 11px;border:1px solid #e3e9e0;border-radius:8px;background:#fff;color:#526657;font-size:10px;font-weight:700;transition:background .16s,border-color .16s,color .16s}
+.theme-toggle:hover{background:#f3f7ef;border-color:#cbdac5}
+.player-card{position:relative}
+@media(max-width:520px){.theme-toggle{top:13px;right:13px;padding:0 9px}.theme-toggle span{display:none}.console-logo{padding-right:42px}}
+
+/* Dark theme: keep the console's green identity while reducing glare. */
+.app-frame[data-theme="dark"]{--ink:#e6eee7;--muted:#a0afa4;--green:#9bc47d;--green-2:#b0d28f;--lime:#c8e875;--line:#34443a;--paper:#18221c;--wash:#111914;--soft-green:#243329;--shadow:0 10px 28px rgba(0,0,0,.22);background:#111914;color:#e6eee7;color-scheme:dark}
+.app-frame[data-theme="dark"],.app-frame[data-theme="dark"] .main-content,.app-frame[data-theme="dark"] .library-section{background:#111914;color:#e6eee7}
+.app-frame[data-theme="dark"] .player-card,.app-frame[data-theme="dark"] .control-card,.app-frame[data-theme="dark"] .library-dialog,.app-frame[data-theme="dark"] .queue-panel,.app-frame[data-theme="dark"] .fade-strip,.app-frame[data-theme="dark"] .advanced-control-content{background:#18231c;border-color:#34443a;color:#e6eee7}
+.app-frame[data-theme="dark"] .player-card-top,.app-frame[data-theme="dark"] .player-bottom-tools,.app-frame[data-theme="dark"] .cue-editor,.app-frame[data-theme="dark"] .library-section,.app-frame[data-theme="dark"] .track-table td{border-color:#2c3a31}
+.app-frame[data-theme="dark"] .page-heading h1,.app-frame[data-theme="dark"] .section-heading-row h2,.app-frame[data-theme="dark"] .library-header h2,.app-frame[data-theme="dark"] .track-info h2,.app-frame[data-theme="dark"] .card-heading h3,.app-frame[data-theme="dark"] .tempo-display strong,.app-frame[data-theme="dark"] .cue-pad-info strong,.app-frame[data-theme="dark"] .track-title-button strong,.app-frame[data-theme="dark"] .sequence-item-copy strong,.app-frame[data-theme="dark"] .cue-editor-heading h4,.app-frame[data-theme="dark"] .library-dialog h2{color:#e5eee5}
+.app-frame[data-theme="dark"] .page-heading p,.app-frame[data-theme="dark"] .track-info p,.app-frame[data-theme="dark"] .section-heading-row p,.app-frame[data-theme="dark"] .track-table td,.app-frame[data-theme="dark"] .track-title-button span,.app-frame[data-theme="dark"] .cue-pad-info span,.app-frame[data-theme="dark"] .sequence-item-copy small,.app-frame[data-theme="dark"] .library-dialog p{color:#9aa99d}
+.app-frame[data-theme="dark"] .button-outline,.app-frame[data-theme="dark"] .metronome-button,.app-frame[data-theme="dark"] .speed-control select,.app-frame[data-theme="dark"] .search-box,.app-frame[data-theme="dark"] .cue-key,.app-frame[data-theme="dark"] .theme-toggle{background:#202d24;border-color:#3a4c3e;color:#d7e4d8}
+.app-frame[data-theme="dark"] .nav-item:hover,.app-frame[data-theme="dark"] .subtle-icon-button:hover,.app-frame[data-theme="dark"] .transport-controls button:hover:not(:disabled),.app-frame[data-theme="dark"] .cue-pad:hover{background:#26362b;color:#c9e4b3}
+.app-frame[data-theme="dark"] .nav-active,.app-frame[data-theme="dark"] .sequence-item-playing,.app-frame[data-theme="dark"] .track-row-active,.app-frame[data-theme="dark"] .cue-list-item-active{background:#26382b;border-color:#405640}
+.app-frame[data-theme="dark"] .nav-item,.app-frame[data-theme="dark"] .transport-controls button,.app-frame[data-theme="dark"] .transport-button,.app-frame[data-theme="dark"] .subtle-icon-button,.app-frame[data-theme="dark"] .volume-control,.app-frame[data-theme="dark"] .speed-control{color:#a9b8ac}
+.app-frame[data-theme="dark"] .progress-track,.app-frame[data-theme="dark"] .volume-track,.app-frame[data-theme="dark"] .fade-control-content input,.app-frame[data-theme="dark"] .tempo-slider{background-color:#35443a}
+.app-frame[data-theme="dark"] .track-table-wrap,.app-frame[data-theme="dark"] .track-table th,.app-frame[data-theme="dark"] .track-table td,.app-frame[data-theme="dark"] .sequence-item,.app-frame[data-theme="dark"] .cue-pad,.app-frame[data-theme="dark"] .cue-lines-input,.app-frame[data-theme="dark"] .cue-list-item{border-color:#34443a}
+.app-frame[data-theme="dark"] .track-table thead,.app-frame[data-theme="dark"] .cue-lines-input,.app-frame[data-theme="dark"] .cue-list-item,.app-frame[data-theme="dark"] .sequence-item-paused,.app-frame[data-theme="dark"] .sequence-item-ready,.app-frame[data-theme="dark"] .sequence-item-upcoming{background:#202d24}
+.app-frame[data-theme="dark"] .track-row-active td,.app-frame[data-theme="dark"] .sequence-item-playing .sequence-item-copy strong{color:#e1eedb}
+.app-frame[data-theme="dark"] .sequence-item-marker,.app-frame[data-theme="dark"] .sequence-item-status,.app-frame[data-theme="dark"] .cue-count,.app-frame[data-theme="dark"] .track-tags span,.app-frame[data-theme="dark"] .quality-chip{background:#2b3b2e;color:#b7cba9;border-color:#405342}
+.app-frame[data-theme="dark"] .fade-out-action,.app-frame[data-theme="dark"] .empty-library,.app-frame[data-theme="dark"] .folder-banner,.app-frame[data-theme="dark"] .library-folder-note,.app-frame[data-theme="dark"] .queue-empty{background:#202d24;border-color:#3a4b3d;color:#b9c8ba}
+.app-frame[data-theme="dark"] .fade-out-action{color:#e1b293}
+.app-frame[data-theme="dark"] .folder-banner strong,.app-frame[data-theme="dark"] .folder-banner span,.app-frame[data-theme="dark"] .cue-jump-button{color:#c1d0c2}
+.app-frame[data-theme="dark"] .cue-lines-input{color:#dce8dd}
+.app-frame[data-theme="dark"] .cue-lines-input::placeholder{color:#829286}
+.app-frame[data-theme="dark"] .cue-lines-input:focus{background:#243329}
+.app-frame[data-theme="dark"] .cue-jump-button:hover:not(:disabled),.app-frame[data-theme="dark"] .tap-button{background:#2a3c2d;color:#c9e6b5}
+.app-frame[data-theme="dark"] .sequence-item-done{background:#1c2820}
+.app-frame[data-theme="dark"] .shortcut-row,.app-frame[data-theme="dark"] .shortcuts-popover,.app-frame[data-theme="dark"] .shortcuts-popover-heading{background:#202d24;border-color:#3a4b3d;color:#d8e4d9}
+.app-frame[data-theme="dark"] .library-overlay{background:rgba(0,0,0,.72)}
+.app-frame[data-theme="dark"] .library-dialog-header,.app-frame[data-theme="dark"] .library-toolbar{border-color:#34443a}
+.app-frame[data-theme="dark"] input,.app-frame[data-theme="dark"] select,.app-frame[data-theme="dark"] textarea{color-scheme:dark}
+.app-frame[data-theme="dark"] .theme-toggle:hover{background:#2b3c30;border-color:#536d50}
+@media(prefers-reduced-motion:reduce){.loading-skeleton,.loading-skeleton-grid i{animation:none}}
