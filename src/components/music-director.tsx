@@ -1299,17 +1299,24 @@ export default function MusicDirector() {
         return;
       }
 
+      // Sequence rows are pointer-operated controls. Keep keyboard transport
+      // shortcuts from becoming native button activation or focus navigation.
+      const target = event.target instanceof HTMLElement ? event.target : null;
+      if (target?.closest('.sequence-item-main') && event.key === 'Enter') {
+        event.preventDefault();
+        event.stopPropagation();
+        return;
+      }
+
       // Space is a global transport shortcut, not native activation for the
       // currently focused sequence/library button. Capture it before buttons
       // can synthesize a click from the Space key press.
-      if (event.code === 'Space' && !isEditableTarget(event.target) && !event.altKey && !event.ctrlKey && !event.metaKey) {
         event.preventDefault();
         event.stopPropagation();
         if (!event.repeat) void togglePlay();
         return;
       }
 
-      const target = event.target as HTMLElement | null;
       if (
         event.repeat ||
         event.altKey ||
@@ -1321,32 +1328,50 @@ export default function MusicDirector() {
       const key = event.key.toLowerCase();
       if (key === 'p') {
         event.preventDefault();
+        event.stopPropagation();
         void togglePlay();
       } else if (event.key === 'ArrowRight') {
         event.preventDefault();
+        event.stopPropagation();
         const audio = audioRefs.current[activeDeckRef.current];
         if (audio) audio.currentTime = Math.min(Number.isFinite(audio.duration) ? audio.duration : audio.currentTime + 5, audio.currentTime + 5);
       } else if (event.key === 'ArrowLeft') {
         event.preventDefault();
+        event.stopPropagation();
         const audio = audioRefs.current[activeDeckRef.current];
         if (audio) audio.currentTime = Math.max(0, audio.currentTime - 5);
       } else if (key === '/') {
         event.preventDefault();
+        event.stopPropagation();
         if (!isLibraryOpen) setIsLibraryOpen(true);
         window.setTimeout(() => searchInputRef.current?.focus(), 0);
       } else if (key === 'f' || key === 'o') {
+        event.preventDefault();
+        event.stopPropagation();
         fadeOutAndStop();
       } else if (key === 'i') {
+        event.preventDefault();
+        event.stopPropagation();
         startFadeIn();
       } else if (key === 'm') {
+        event.preventDefault();
+        event.stopPropagation();
         changeVolume(masterVolume > 0 ? 0 : lastAudibleVolumeRef.current);
       } else if (key === '+' || key === '=') {
+        event.preventDefault();
+        event.stopPropagation();
         changeVolume(masterVolume + 5);
       } else if (key === '-') {
+        event.preventDefault();
+        event.stopPropagation();
         changeVolume(masterVolume - 5);
       } else if (key === 'n') {
+        event.preventDefault();
+        event.stopPropagation();
         void playNext();
       } else if (key === 's') {
+        event.preventDefault();
+        event.stopPropagation();
         stopPlayback();
       }
     };
@@ -1766,7 +1791,7 @@ export default function MusicDirector() {
                       <span className="sequence-item-marker" aria-hidden="true">
                         {status === 'done' ? <Check size={14} /> : status === 'playing' ? <AudioWaveform size={14} /> : String(index + 1).padStart(2, '0')}
                       </span>
-                      <button className="sequence-item-main" type="button" onClick={() => track.id === currentTrackId ? void togglePlay() : void playQueuedTrack(track.id)}>
+                      <button className="sequence-item-main" type="button" tabIndex={-1} onClick={() => track.id === currentTrackId ? void togglePlay() : void playQueuedTrack(track.id)}>
                         <span className="sequence-item-copy">
                           <strong>{track.name}</strong>
                           <small>{track.artist || track.fileName}</small>
