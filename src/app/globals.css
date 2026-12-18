@@ -972,3 +972,108 @@
 .app-frame:not([data-theme="dark"]) .row-play-active {
   color: #244d38;
 }
+
+
+/* Stronger light-mode palette for active and available UI; disabled controls stay subdued. */
+.app-frame:not([data-theme="dark"]) {
+  --green: #174b32;
+  --green-2: #23613f;
+  --lime: #c8e85a;
+  --muted: #3f5145;
+}
+.app-frame:not([data-theme="dark"]) .button-primary,
+.app-frame:not([data-theme="dark"]) .play-button,
+.app-frame:not([data-theme="dark"]) .metronome-on {
+  background-color: #174b32;
+  color: #fff;
+}
+.app-frame:not([data-theme="dark"]) .button-primary:hover:not(:disabled),
+.app-frame:not([data-theme="dark"]) .play-button:hover:not(:disabled) {
+  background-color: #23613f;
+}
+.app-frame:not([data-theme="dark"]) .button-outline,
+.app-frame:not([data-theme="dark"]) .metronome-button,
+.app-frame:not([data-theme="dark"]) .theme-toggle,
+.app-frame:not([data-theme="dark"]) .search-box,
+.app-frame:not([data-theme="dark"]) .cue-key {
+  border-color: #9caf9b;
+  color: #263e2e;
+}
+.app-frame:not([data-theme="dark"]) .nav-item,
+.app-frame:not([data-theme="dark"]) .transport-controls button,
+.app-frame:not([data-theme="dark"]) .transport-button,
+.app-frame:not([data-theme="dark"]) .subtle-icon-button,
+.app-frame:not([data-theme="dark"]) .queue-drag-handle,
+.app-frame:not([data-theme="dark"]) .queue-bumper-button,
+.app-frame:not([data-theme="dark"]) .row-play {
+  color: #405b48;
+}
+.app-frame:not([data-theme="dark"]) .nav-active {
+  background: #dcebd8;
+  color: #174b32;
+}
+.app-frame:not([data-theme="dark"]) .nav-active svg {
+  color: #23613f;
+}
+.app-frame:not([data-theme="dark"]) .status-dot,
+.app-frame:not([data-theme="dark"]) .live-pulse {
+  background: #548d2d;
+  box-shadow: 0 0 0 4px #e3efd9;
+}
+.app-frame:not([data-theme="dark"]) .progress-fill,
+.app-frame:not([data-theme="dark"]) .volume-fill,
+.app-frame:not([data-theme="dark"]) .fade-control-content input,
+.app-frame:not([data-theme="dark"]) .tempo-slider {
+  accent-color: #477b2d;
+}
+.app-frame:not([data-theme="dark"]) .progress-fill,
+.app-frame:not([data-theme="dark"]) .volume-fill {
+  background: #477b2d;
+}
+.app-frame:not([data-theme="dark"]) .track-tags span,
+.app-frame:not([data-theme="dark"]) .quality-chip,
+.app-frame:not([data-theme="dark"]) .library-count,
+.app-frame:not([data-theme="dark"]) .cue-trigger,
+.app-frame:not([data-theme="dark"]) .tap-button,
+.app-frame:not([data-theme="dark"]) .heading-icon,
+.app-frame:not([data-theme="dark"]) .fade-in-icon {
+  background: #e0ecd8;
+  color: #315b2b;
+}
+.app-frame:not([data-theme="dark"]) .cue-assigned {
+  background: #f2f8ed;
+  border-color: #9caf91;
+}
+.app-frame:not([data-theme="dark"]) .cue-assigned .cue-state {
+  color: #386a2c;
+}
+.app-frame:not([data-theme="dark"]) .sequence-item-status-playing {
+  background: #d9ebce;
+  border-color: #91b47d;
+  color: #285a28;
+}
+.app-frame:not([data-theme="dark"]) .sequence-item-status-done {
+  color: #526454;
+}
+.app-frame:not([data-theme="dark"]) .fade-out-icon {
+  background: #f8e4d9;
+  color: #99502f;
+}
+.app-frame:not([data-theme="dark"]) .crossfade-icon {
+  background: #dcebed;
+  color: #3d6971;
+}
+.app-frame:not([data-theme="dark"]) button:disabled,
+.app-frame:not([data-theme="dark"]) button[aria-disabled="true"],
+.app-frame:not([data-theme="dark"]) [data-disabled="true"] {
+  opacity: .42;
+}
+.app-frame:not([data-theme="dark"]) button:disabled,
+.app-frame:not([data-theme="dark"]) button:disabled svg,
+.app-frame:not([data-theme="dark"]) button[aria-disabled="true"],
+.app-frame:not([data-theme="dark"]) button[aria-disabled="true"] svg {
+  color: #89948c;
+}
+.app-frame:not([data-theme="dark"]) button:disabled {
+  filter: saturate(.45);
+}
