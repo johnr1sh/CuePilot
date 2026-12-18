@@ -293,11 +293,11 @@ export default function MusicDirector() {
         if (!track) return null;
         const status = id === currentTrackId
           ? isPlaying ? 'playing' : currentTime > 0 ? 'paused' : 'ready'
-          : currentIndex >= 0 && index < currentIndex ? 'done' : 'upcoming';
+          : currentIndex >= 0 && index < currentIndex && !bumperTrackIds.has(id) ? 'done' : 'upcoming';
         return { track, index, status };
       })
       .filter((item): item is NonNullable<typeof item> => item !== null);
-  }, [queueOrder, tracks, currentTrackId, isPlaying, currentTime]);
+  }, [queueOrder, tracks, currentTrackId, isPlaying, currentTime, bumperTrackIds]);
 
   const filteredTracks = useMemo(() => {
     const query = searchQuery.trim().toLowerCase();
