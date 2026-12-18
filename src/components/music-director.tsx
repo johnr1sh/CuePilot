@@ -16,6 +16,8 @@ import {
   ListMusic,
   Pause,
   Play,
+  Moon,
+  Sun,
   Plus,
   RadioTower,
   Repeat2,
@@ -177,6 +179,7 @@ export default function MusicDirector() {
   const playbackRequestRef = useRef(0);
   const cueSeekInProgressRef = useRef(false);
 
+  const [theme, setTheme] = useState<'light' | 'dark'>('light');
   const [tracks, setTracks] = useState<AudioTrack[]>([]);
   const [queueOrder, setQueueOrder] = useState<string[]>([]);
   const queueOrderRef = useRef<string[]>([]);
@@ -214,6 +217,24 @@ export default function MusicDirector() {
   const [savedFolderName, setSavedFolderName] = useState('');
   const [trackCues, setTrackCues] = useState<Record<string, TrackCue[]>>({});
   const [cueDraft, setCueDraft] = useState('');
+
+  useEffect(() => {
+    try {
+      const savedTheme = window.localStorage.getItem('cuepilot-theme');
+      if (savedTheme === 'dark' || savedTheme === 'light') setTheme(savedTheme);
+    } catch {
+      // Theme remains usable for this session when storage is unavailable.
+    }
+  }, []);
+
+  useEffect(() => {
+    document.documentElement.style.colorScheme = theme;
+    try {
+      window.localStorage.setItem('cuepilot-theme', theme);
+    } catch {
+      // Keep the selected theme for the current session.
+    }
+  }, [theme]);
 
   useEffect(() => {
     if (!shortcutsOpen) return;
@@ -1535,7 +1556,17 @@ export default function MusicDirector() {
   const progress = duration > 0 ? clamp((currentTime / duration) * 100, 0, 100) : 0;
 
   return (
-    <div className="app-frame">
+    <div className={`app-frame ${libraryHydrated ? '' : 'is-loading'}`} data-theme={theme}>
+      {!libraryHydrated && (
+        <div className="cuepilot-loading" role="status" aria-label="Loading CuePilot">
+          <div className="loading-brand"><AudioWaveform size={26} /><strong>cuepilot<span>.</span></strong></div>
+          <div className="loading-caption">PREPARING YOUR MUSIC CONSOLE</div>
+          <div className="loading-skeleton loading-skeleton-wide" />
+          <div className="loading-skeleton loading-skeleton-medium" />
+          <div className="loading-skeleton-grid"><i /><i /><i /></div>
+          <span className="loading-footnote">Restoring your local library…</span>
+        </div>
+      )}
       <main className="main-content console-content" id="console">
           <section className="player-layout" aria-label="Music player and queue">
             <div className="player-column">
@@ -1566,6 +1597,10 @@ export default function MusicDirector() {
                   <span className="console-logo-credit">Developed by: <strong>John Rish Ladica</strong></span>
                 </div>
               </div>
+              <button className="theme-toggle" type="button" onClick={() => setTheme((current) => current === 'dark' ? 'light' : 'dark')} aria-label={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'} aria-pressed={theme === 'dark'} title={theme === 'dark' ? 'Light mode' : 'Dark mode'}>
+                {theme === 'dark' ? <Sun size={16} /> : <Moon size={16} />}
+                <span>{theme === 'dark' ? 'Light' : 'Dark'} mode</span>
+              </button>
 
               <div className="player-progress">
                 <input className="progress-slider" aria-label="Track position" type="range" min="0" max={duration || 100} step="0.1" value={duration ? Math.min(currentTime, duration) : 0} onChange={(event) => seekTo(Number(event.target.value))} disabled={!currentTrack || !duration} style={{ '--range-progress': `${progress}%` } as CSSProperties} />
