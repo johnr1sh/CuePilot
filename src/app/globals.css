@@ -777,3 +777,22 @@
   background: #b8d58b;
 }
 
+/* Dark-mode logo contrast */
+.app-frame[data-theme="dark"] .console-logo-mark {
+  background: #d3e89f;
+  color: #263d32;
+  box-shadow: 0 0 0 1px rgba(211, 232, 159, .16);
+}
+.app-frame[data-theme="dark"] .console-logo-wordmark {
+  color: #edf3ef;
+}
+.app-frame[data-theme="dark"] .console-logo-wordmark > span {
+  color: #b8d58b;
+}
+.app-frame[data-theme="dark"] .console-logo-credit {
+  color: #aebdc0;
+}
+.app-frame[data-theme="dark"] .console-logo-credit strong {
+  color: #c7dfcf;
+}
+
