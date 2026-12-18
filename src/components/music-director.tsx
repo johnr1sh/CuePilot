@@ -722,6 +722,8 @@ export default function MusicDirector() {
   }, [fadeOutSeconds, setDeckGain]);
 
   const startFadeIn = useCallback(() => {
+    cueSeekInProgressRef.current = false;
+    playbackRequestRef.current += 1;
     const deck = activeDeckRef.current;
     const audio = audioRefs.current[deck];
     if (!audio) return;
@@ -734,6 +736,7 @@ export default function MusicDirector() {
 
   const crossfadeTo = useCallback(
     async (trackId: string): Promise<boolean> => {
+      cueSeekInProgressRef.current = false;
       const requestId = ++playbackRequestRef.current;
       if (pendingTransitionTimerRef.current !== null) {
         window.clearTimeout(pendingTransitionTimerRef.current);
@@ -842,6 +845,8 @@ export default function MusicDirector() {
   );
 
   const playPrevious = useCallback(async () => {
+    cueSeekInProgressRef.current = false;
+    playbackRequestRef.current += 1;
     const audio = audioRefs.current[activeDeckRef.current];
     if (audio && audio.currentTime > 3) {
       audio.currentTime = 0;
@@ -1244,6 +1249,8 @@ export default function MusicDirector() {
   }, []);
 
   const seekTo = (value: number) => {
+    cueSeekInProgressRef.current = false;
+    playbackRequestRef.current += 1;
     const audio = audioRefs.current[activeDeckRef.current];
     if (!audio || !Number.isFinite(audio.duration)) return;
     audio.currentTime = value;
