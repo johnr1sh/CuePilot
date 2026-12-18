@@ -908,3 +908,67 @@
   border-color: #b8c7b9;
 }
 
+
+
+/* Light-mode icon and typography contrast */
+.app-frame:not([data-theme="dark"]) {
+  --ink: #14251b;
+  --muted: #46564b;
+}
+.app-frame:not([data-theme="dark"]) .page-heading h1,
+.app-frame:not([data-theme="dark"]) .page-heading h1 em,
+.app-frame:not([data-theme="dark"]) .section-heading-row h2,
+.app-frame:not([data-theme="dark"]) .library-header h2,
+.app-frame:not([data-theme="dark"]) .card-heading h3,
+.app-frame:not([data-theme="dark"]) .track-info h2,
+.app-frame:not([data-theme="dark"]) .tempo-display strong,
+.app-frame:not([data-theme="dark"]) .cue-pad-info strong,
+.app-frame:not([data-theme="dark"]) .track-title-button strong,
+.app-frame:not([data-theme="dark"]) .sequence-item-copy strong,
+.app-frame:not([data-theme="dark"]) .queue-panel-heading h3,
+.app-frame:not([data-theme="dark"]) .fade-strip-heading h3 {
+  color: #14251b;
+}
+.app-frame:not([data-theme="dark"]) .page-heading p,
+.app-frame:not([data-theme="dark"]) .section-heading-row p,
+.app-frame:not([data-theme="dark"]) .track-info p,
+.app-frame:not([data-theme="dark"]) .track-title-button span,
+.app-frame:not([data-theme="dark"]) .sequence-item-copy small,
+.app-frame:not([data-theme="dark"]) .cue-pad-info span,
+.app-frame:not([data-theme="dark"]) .footer,
+.app-frame:not([data-theme="dark"]) .library-footnote,
+.app-frame:not([data-theme="dark"]) .time-labels,
+.app-frame:not([data-theme="dark"]) .card-kicker,
+.app-frame:not([data-theme="dark"]) .section-kicker,
+.app-frame:not([data-theme="dark"]) .eyebrow,
+.app-frame:not([data-theme="dark"]) .muted-kicker,
+.app-frame:not([data-theme="dark"]) .range-heading label,
+.app-frame:not([data-theme="dark"]) .range-heading strong,
+.app-frame:not([data-theme="dark"]) .queue-label,
+.app-frame:not([data-theme="dark"]) .stop-label {
+  color: #46564b;
+}
+.app-frame:not([data-theme="dark"]) svg,
+.app-frame:not([data-theme="dark"]) .queue-drag-handle,
+.app-frame:not([data-theme="dark"]) .queue-bumper-button,
+.app-frame:not([data-theme="dark"]) .subtle-icon-button,
+.app-frame:not([data-theme="dark"]) .transport-controls button,
+.app-frame:not([data-theme="dark"]) .transport-button,
+.app-frame:not([data-theme="dark"]) .volume-control,
+.app-frame:not([data-theme="dark"]) .speed-control,
+.app-frame:not([data-theme="dark"]) .row-play {
+  color: #405347;
+}
+.app-frame:not([data-theme="dark"]) .nav-item {
+  color: #405347;
+}
+.app-frame:not([data-theme="dark"]) .nav-active,
+.app-frame:not([data-theme="dark"]) .nav-active svg {
+  color: #244d38;
+}
+.app-frame:not([data-theme="dark"]) .subtle-icon-button:hover,
+.app-frame:not([data-theme="dark"]) .transport-controls button:hover:not(:disabled),
+.app-frame:not([data-theme="dark"]) .row-play:hover,
+.app-frame:not([data-theme="dark"]) .row-play-active {
+  color: #244d38;
+}
