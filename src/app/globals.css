@@ -821,3 +821,74 @@
   }
 }
 
+/* Light-mode contrast refinement */
+.app-frame:not([data-theme="dark"]) {
+  --ink: #17251f;
+  --muted: #59675e;
+  --green: #244d38;
+  --green-2: #315f43;
+}
+.app-frame:not([data-theme="dark"]) .eyebrow,
+.app-frame:not([data-theme="dark"]) .section-kicker,
+.app-frame:not([data-theme="dark"]) .card-kicker,
+.app-frame:not([data-theme="dark"]) .muted-kicker {
+  color: #596b5d;
+}
+.app-frame:not([data-theme="dark"]) .page-heading p,
+.app-frame:not([data-theme="dark"]) .section-heading-row p,
+.app-frame:not([data-theme="dark"]) .track-info p,
+.app-frame:not([data-theme="dark"]) .track-title-button span,
+.app-frame:not([data-theme="dark"]) .sequence-item-copy small,
+.app-frame:not([data-theme="dark"]) .cue-pad-info span,
+.app-frame:not([data-theme="dark"]) .footer,
+.app-frame:not([data-theme="dark"]) .library-footnote,
+.app-frame:not([data-theme="dark"]) .time-labels {
+  color: #59675e;
+}
+.app-frame:not([data-theme="dark"]) .card-heading h3,
+.app-frame:not([data-theme="dark"]) .track-info h2,
+.app-frame:not([data-theme="dark"]) .tempo-display strong,
+.app-frame:not([data-theme="dark"]) .cue-pad-info strong,
+.app-frame:not([data-theme="dark"]) .track-title-button strong,
+.app-frame:not([data-theme="dark"]) .sequence-item-copy strong,
+.app-frame:not([data-theme="dark"]) .section-heading-row h2,
+.app-frame:not([data-theme="dark"]) .library-header h2 {
+  color: #1b3023;
+}
+.app-frame:not([data-theme="dark"]) .player-card,
+.app-frame:not([data-theme="dark"]) .control-card,
+.app-frame:not([data-theme="dark"]) .queue-panel,
+.app-frame:not([data-theme="dark"]) .fade-strip,
+.app-frame:not([data-theme="dark"]) .advanced-control-content {
+  border-color: #d5dfd5;
+}
+.app-frame:not([data-theme="dark"]) .sequence-item,
+.app-frame:not([data-theme="dark"]) .cue-pad,
+.app-frame:not([data-theme="dark"]) .cue-list-item,
+.app-frame:not([data-theme="dark"]) .track-table-wrap {
+  border-color: #d6e0d5;
+}
+.app-frame:not([data-theme="dark"]) .sequence-item-status,
+.app-frame:not([data-theme="dark"]) .sequence-item-status-upcoming,
+.app-frame:not([data-theme="dark"]) .sequence-item-status-paused,
+.app-frame:not([data-theme="dark"]) .sequence-item-status-ready {
+  background: #e8eee6;
+  color: #526454;
+}
+.app-frame:not([data-theme="dark"]) .sequence-item-done .sequence-item-copy strong,
+.app-frame:not([data-theme="dark"]) .sequence-item-done .sequence-item-copy small {
+  color: #68766b;
+}
+.app-frame:not([data-theme="dark"]) .queue-drag-handle,
+.app-frame:not([data-theme="dark"]) .queue-bumper-button,
+.app-frame:not([data-theme="dark"]) .subtle-icon-button,
+.app-frame:not([data-theme="dark"]) .transport-controls button,
+.app-frame:not([data-theme="dark"]) .transport-button {
+  color: #647468;
+}
+.app-frame:not([data-theme="dark"]) .player-console .timing-stepper-unit,
+.app-frame:not([data-theme="dark"]) .player-console .speed-control,
+.app-frame:not([data-theme="dark"]) .player-console .volume-control {
+  color: #596b5d;
+}
+
