@@ -1043,7 +1043,10 @@ export default function MusicDirector() {
       if (typeof saved.crossfadeSeconds === 'number') setCrossfadeSeconds(clamp(saved.crossfadeSeconds, 0, 10));
       if (typeof saved.loopTrack === 'boolean') setLoopTrack(saved.loopTrack);
       if (typeof saved.repeatLibrary === 'boolean') setRepeatLibrary(saved.repeatLibrary);
-      if (Array.isArray(saved.bumperTrackIds)) setBumperTrackIds(new Set(saved.bumperTrackIds.filter((id): id is string => typeof id === 'string')));
+      if (Array.isArray(saved.bumperTrackIds)) {
+        const selectedBumperId = saved.bumperTrackIds.find((id): id is string => typeof id === 'string');
+        setBumperTrackIds(selectedBumperId ? new Set([selectedBumperId]) : new Set());
+      }
       if (saved.trackCues && typeof saved.trackCues === 'object' && !Array.isArray(saved.trackCues)) {
         const restoredCues = Object.fromEntries(
           Object.entries(saved.trackCues).map(([trackId, cues]) => [trackId, normalizeCueEntries(cues)]),
@@ -1453,12 +1456,9 @@ export default function MusicDirector() {
   };
 
   const toggleBumperTrack = (trackId: string) => {
-    setBumperTrackIds((current) => {
-      const next = new Set(current);
-      if (next.has(trackId)) next.delete(trackId);
-      else next.add(trackId);
-      return next;
-    });
+    setBumperTrackIds((current) => (
+      current.has(trackId) ? new Set() : new Set([trackId])
+    ));
   };
 
   const progress = duration > 0 ? clamp((currentTime / duration) * 100, 0, 100) : 0;
