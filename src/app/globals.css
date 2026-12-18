@@ -122,7 +122,7 @@
 /* Correct the nested console wrapper so playback and fades render as one component. */
 .player-column{display:block;min-width:0}
 .player-console{min-width:0;overflow:hidden;border:1px solid #e8ece7;border-radius:13px;background:#fff}
-.player-console>.player-card{border:0;border-radius:0;box-shadow:none;padding-bottom:16px}
+.player-console>.player-card{border:0;border-radius:0;box-shadow:none;padding-bottom:30px}
 .player-console>.fade-strip{margin:0;border:0;border-top:1px solid #edf1ec;border-radius:0;background:#fff;padding:15px 24px 17px}
 .player-console .fade-strip-heading{margin-bottom:10px}
 .player-console .fade-actions{gap:9px}
@@ -135,7 +135,7 @@
 .transport-button:disabled,.stop-button:disabled{opacity:.35;cursor:not-allowed}
 .progress-slider:disabled{opacity:.45;cursor:not-allowed}
 @media(max-width:900px){.player-layout{grid-template-columns:minmax(0,1fr)}.queue-panel{height:auto;min-height:0}.queue-list{max-height:300px}}
-@media(max-width:700px){.player-console>.player-card{padding:16px 15px 14px}.player-console>.fade-strip{padding:13px 15px 14px}.player-console .fade-actions{grid-template-columns:1fr 1fr}.player-console .fade-action{min-height:46px;padding:9px 8px}.player-layout{gap:12px}}
+@media(max-width:700px){.player-console>.player-card{padding:16px 15px 26px}.player-console>.fade-strip{padding:13px 15px 14px}.player-console .fade-actions{grid-template-columns:1fr 1fr}.player-console .fade-action{min-height:46px;padding:9px 8px}.player-layout{gap:12px}}
 @media(max-width:390px){.player-console .fade-actions{grid-template-columns:1fr}.player-console .fade-timing-grid{grid-template-columns:1fr}}
 
 /* Focused live console: keep the player and queue as the only page sections. */
