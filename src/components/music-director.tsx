@@ -180,6 +180,7 @@ export default function MusicDirector() {
   const cueSeekInProgressRef = useRef(false);
 
   const [theme, setTheme] = useState<'light' | 'dark'>('light');
+  const [themeHydrated, setThemeHydrated] = useState(false);
   const [tracks, setTracks] = useState<AudioTrack[]>([]);
   const [queueOrder, setQueueOrder] = useState<string[]>([]);
   const queueOrderRef = useRef<string[]>([]);
@@ -224,17 +225,20 @@ export default function MusicDirector() {
       if (savedTheme === 'dark' || savedTheme === 'light') setTheme(savedTheme);
     } catch {
       // Theme remains usable for this session when storage is unavailable.
+    } finally {
+      setThemeHydrated(true);
     }
   }, []);
 
   useEffect(() => {
+    if (!themeHydrated) return;
     document.documentElement.style.colorScheme = theme;
     try {
       window.localStorage.setItem('cuepilot-theme', theme);
     } catch {
       // Keep the selected theme for the current session.
     }
-  }, [theme]);
+  }, [theme, themeHydrated]);
 
   useEffect(() => {
     if (!shortcutsOpen) return;
