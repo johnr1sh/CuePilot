@@ -61,6 +61,7 @@ type SavedLibraryState = {
   trackCues?: Record<string, TrackCue[]>;
   queueOrder?: string[];
   currentTrackId?: string;
+  currentTime?: number;
   bumperTrackIds?: string[];
   masterVolume?: number;
   playbackRate?: number;
@@ -155,6 +156,7 @@ export default function MusicDirector() {
   const tracksRef = useRef<AudioTrack[]>([]);
   const trackUrlsRef = useRef<string[]>([]);
   const currentTrackIdRef = useRef('');
+  const restorePositionRef = useRef<{ trackId: string; seconds: number } | null>(null);
   const playbackHistoryRef = useRef<string[]>([]);
   const playbackClockRef = useRef<PlaybackClock>({ startedAt: null, elapsedSeconds: 0 });
   const deckTrackIdsRef = useRef(['', '']);
@@ -1108,6 +1110,11 @@ export default function MusicDirector() {
       setDuration(restoredTrack?.duration ?? 0);
       if (restoredTrack) {
         const deck = activeDeckRef.current;
+        const restoredSeconds = typeof saved.currentTime === 'number' && Number.isFinite(saved.currentTime)
+          ? clamp(saved.currentTime, 0, restoredTrack.duration > 0 ? restoredTrack.duration : Number.MAX_SAFE_INTEGER)
+          : 0;
+        restorePositionRef.current = { trackId: restoredTrack.id, seconds: restoredSeconds };
+        setCurrentTime(restoredSeconds);
         const audio = audioRefs.current[deck];
         deckTrackIdsRef.current[deck] = restoredTrack.id;
         if (audio) {
@@ -1138,6 +1145,7 @@ export default function MusicDirector() {
       window.localStorage.setItem(LIBRARY_STATE_KEY, JSON.stringify({
         queueOrder,
         currentTrackId,
+        currentTime,
         bumperTrackIds: [...bumperTrackIds],
         trackCues,
         playbackHistoryIds: playbackHistoryRef.current,
@@ -1152,7 +1160,28 @@ export default function MusicDirector() {
     } catch {
       notify('Player settings could not be saved in this browser.');
     }
-  }, [libraryHydrated, queueOrder, currentTrackId, bumperTrackIds, trackCues, masterVolume, playbackRate, fadeInSeconds, fadeOutSeconds, crossfadeSeconds, loopTrack, repeatLibrary, notify]);
+  }, [libraryHydrated, queueOrder, currentTrackId, currentTime, bumperTrackIds, trackCues, masterVolume, playbackRate, fadeInSeconds, fadeOutSeconds, crossfadeSeconds, loopTrack, repeatLibrary, notify]);
+
+  useEffect(() => {
+    if (!libraryHydrated) return;
+    const savePlaybackPosition = () => {
+      try {
+        const audio = audioRefs.current[activeDeckRef.current];
+        const raw = window.localStorage.getItem(LIBRARY_STATE_KEY) || '{}';
+        const saved = JSON.parse(raw) as SavedLibraryState;
+        const position = audio && Number.isFinite(audio.currentTime) ? audio.currentTime : currentTime;
+        window.localStorage.setItem(LIBRARY_STATE_KEY, JSON.stringify({
+          ...saved,
+          currentTrackId: currentTrackIdRef.current,
+          currentTime: Math.max(0, position),
+        }));
+      } catch {
+        // The regular persistence effect will report storage errors.
+      }
+    };
+    window.addEventListener('pagehide', savePlaybackPosition);
+    return () => window.removeEventListener('pagehide', savePlaybackPosition);
+  }, [libraryHydrated, currentTime]);
 
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
@@ -1303,6 +1332,17 @@ export default function MusicDirector() {
       if (!existing) return current;
       return { ...current, [trackId]: normalizeCueEntries(existing, nextDuration) };
     });
+    const pendingRestore = restorePositionRef.current;
+    if (pendingRestore?.trackId === trackId) {
+      const restoredSeconds = clamp(pendingRestore.seconds, 0, nextDuration);
+      try {
+        audio.currentTime = restoredSeconds;
+        setCurrentTime(restoredSeconds);
+      } catch {
+        // Keep the saved position pending until the media element accepts the seek.
+      }
+      restorePositionRef.current = null;
+    }
     if (trackId === currentTrackIdRef.current && deck === activeDeckRef.current) setDuration(nextDuration);
   };
 
