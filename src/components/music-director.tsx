@@ -1286,27 +1286,40 @@ export default function MusicDirector() {
   }, [libraryHydrated, currentTime]);
 
   useEffect(() => {
+    const isEditableTarget = (target: EventTarget | null) => {
+      if (!(target instanceof HTMLElement)) return false;
+      const tag = target.tagName.toLowerCase();
+      return tag === 'input' || tag === 'textarea' || tag === 'select' || target.isContentEditable;
+    };
+
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape' && (isLibraryOpen || shortcutsOpen)) {
         setIsLibraryOpen(false);
         setShortcutsOpen(false);
         return;
       }
+
+      // Space is a global transport shortcut, not native activation for the
+      // currently focused sequence/library button. Capture it before buttons
+      // can synthesize a click from the Space key press.
+      if (event.code === 'Space' && !isEditableTarget(event.target) && !event.altKey && !event.ctrlKey && !event.metaKey) {
+        event.preventDefault();
+        event.stopPropagation();
+        if (!event.repeat) void togglePlay();
+        return;
+      }
+
       const target = event.target as HTMLElement | null;
-      const tag = target?.tagName?.toLowerCase();
       if (
         event.repeat ||
         event.altKey ||
         event.ctrlKey ||
         event.metaKey ||
-        tag === 'input' ||
-        tag === 'textarea' ||
-        tag === 'select' ||
-        target?.isContentEditable
+        isEditableTarget(target)
       ) return;
 
       const key = event.key.toLowerCase();
-      if (event.code === 'Space' || key === 'p') {
+      if (key === 'p') {
         event.preventDefault();
         void togglePlay();
       } else if (event.key === 'ArrowRight') {
@@ -1337,8 +1350,20 @@ export default function MusicDirector() {
         stopPlayback();
       }
     };
-    window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
+
+    const onKeyUp = (event: KeyboardEvent) => {
+      if (event.code === 'Space' && !isEditableTarget(event.target)) {
+        event.preventDefault();
+        event.stopPropagation();
+      }
+    };
+
+    window.addEventListener('keydown', onKeyDown, true);
+    window.addEventListener('keyup', onKeyUp, true);
+    return () => {
+      window.removeEventListener('keydown', onKeyDown, true);
+      window.removeEventListener('keyup', onKeyUp, true);
+    };
   }, [changeVolume, fadeOutAndStop, isLibraryOpen, shortcutsOpen, masterVolume, playNext, startFadeIn, stopPlayback, togglePlay]);
 
   useEffect(() => {
