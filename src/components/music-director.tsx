@@ -627,15 +627,19 @@ export default function MusicDirector() {
 
   const playQueuedTrack = useCallback(async (trackId: string) => {
     if (!tracksRef.current.some((track) => track.id === trackId)) return;
+    const originTrackId = currentTrackIdRef.current;
     prepareQueueSelection(trackId);
     if (bumperTrackIds.has(trackId)) {
+      const returnCursor = originTrackId && !bumperTrackIds.has(originTrackId)
+        ? originTrackId
+        : trackId;
       const nextProgram = getNextProgramQueueTarget(
         queueOrderRef.current,
-        trackId,
+        returnCursor,
         trackId,
         repeatLibrary,
       );
-      bumperOriginTrackIdRef.current = currentTrackIdRef.current;
+      bumperOriginTrackIdRef.current = originTrackId;
       bumperReturnTrackIdRef.current = nextProgram.trackId ?? '';
     } else {
       bumperOriginTrackIdRef.current = '';
