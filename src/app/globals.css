@@ -563,3 +563,44 @@
 @media(prefers-reduced-motion:reduce){
   .player-card,.control-card,.queue-panel,.fade-strip,.advanced-control-content{animation:none;background-position:center}
 }
+
+
+/* Light mode: soft glass cards with a slow, quiet reflected highlight. */
+.app-frame:not([data-theme="dark"]) .player-card,
+.app-frame:not([data-theme="dark"]) .control-card,
+.app-frame:not([data-theme="dark"]) .queue-panel,
+.app-frame:not([data-theme="dark"]) .fade-strip,
+.app-frame:not([data-theme="dark"]) .advanced-control-content{
+  background-color:rgba(255,255,255,.78);
+  border-color:rgba(222,231,220,.88);
+  box-shadow:
+    0 2px 5px rgba(38,65,46,.025),
+    0 12px 30px rgba(38,65,46,.055),
+    inset 0 1px 0 rgba(255,255,255,.94);
+  backdrop-filter:blur(14px) saturate(1.12);
+  -webkit-backdrop-filter:blur(14px) saturate(1.12);
+}
+.app-frame:not([data-theme="dark"]) .player-card{
+  background-color:rgba(255,255,255,.82);
+  box-shadow:
+    0 3px 8px rgba(38,65,46,.03),
+    0 18px 42px rgba(38,65,46,.065),
+    inset 0 1px 0 rgba(255,255,255,.98);
+}
+.app-frame:not([data-theme="dark"]) .control-card,
+.app-frame:not([data-theme="dark"]) .queue-panel,
+.app-frame:not([data-theme="dark"]) .fade-strip,
+.app-frame:not([data-theme="dark"]) .advanced-control-content{
+  background-image:
+    linear-gradient(112deg,transparent 34%,rgba(255,255,255,.62) 49%,transparent 64%);
+}
+@media(prefers-reduced-motion:reduce){
+  .app-frame:not([data-theme="dark"]) .player-card,
+  .app-frame:not([data-theme="dark"]) .control-card,
+  .app-frame:not([data-theme="dark"]) .queue-panel,
+  .app-frame:not([data-theme="dark"]) .fade-strip,
+  .app-frame:not([data-theme="dark"]) .advanced-control-content{
+    backdrop-filter:none;
+    -webkit-backdrop-filter:none;
+  }
+}
