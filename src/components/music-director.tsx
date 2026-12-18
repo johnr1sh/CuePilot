@@ -1456,9 +1456,11 @@ export default function MusicDirector() {
   };
 
   const toggleBumperTrack = (trackId: string) => {
-    setBumperTrackIds((current) => (
-      current.has(trackId) ? new Set() : new Set([trackId])
-    ));
+    setBumperTrackIds((current) => {
+      if (current.has(trackId)) return new Set();
+      if (current.size > 0) return current;
+      return new Set([trackId]);
+    });
   };
 
   const progress = duration > 0 ? clamp((currentTime / duration) * 100, 0, 100) : 0;
