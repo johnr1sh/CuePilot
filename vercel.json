@@ -1,6 +1,6 @@
 {
   "framework": "nextjs",
   "buildCommand": "npm run build",
-  "installCommand": "npm install",
+  "installCommand": "env -u npm_config_cache_dir -u npm_config_cache-dir npm install",
   "outputDirectory": ".next"
 }
