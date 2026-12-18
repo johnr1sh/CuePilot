@@ -585,6 +585,10 @@ export default function MusicDirector() {
         setDeckGain(deck, options?.fadeIn === false ? 1 : 0, 0);
       }
 
+      if (!bumperTrackIds.has(track.id)) {
+        bumperReturnTrackIdRef.current = '';
+        bumperOriginTrackIdRef.current = '';
+      }
       updateCurrentTrack(track.id);
       activeDeckRef.current = deck;
       setActiveDeck(deck);
@@ -715,6 +719,8 @@ export default function MusicDirector() {
       window.clearTimeout(fadeStopTimerRef.current);
       fadeStopTimerRef.current = null;
     }
+    bumperReturnTrackIdRef.current = '';
+    bumperOriginTrackIdRef.current = '';
     audioRefs.current.forEach((audio) => {
       if (!audio) return;
       audio.pause();
@@ -822,6 +828,10 @@ export default function MusicDirector() {
         }
         setDeckGain(outgoingDeck, 0, transitionSeconds);
         setDeckGain(incomingDeck, 1, transitionSeconds);
+        if (!bumperTrackIds.has(track.id)) {
+          bumperReturnTrackIdRef.current = '';
+          bumperOriginTrackIdRef.current = '';
+        }
         updateCurrentTrack(track.id);
         activeDeckRef.current = incomingDeck;
         setActiveDeck(incomingDeck);
@@ -851,12 +861,12 @@ export default function MusicDirector() {
       const currentIsBumper = bumperTrackIds.has(currentId);
       const bumperId = [...bumperTrackIds][0] ?? null;
 
-      // A completed bumper returns to the program track it was inserted before.
-      if (naturalEnd && currentIsBumper) {
+      // A completed or manually advanced bumper returns to its reserved program track.
+      if (currentIsBumper && bumperReturnTrackIdRef.current) {
         const returnId = bumperReturnTrackIdRef.current;
         bumperReturnTrackIdRef.current = '';
         bumperOriginTrackIdRef.current = '';
-        if (returnId && tracksRef.current.some((track) => track.id === returnId)) {
+        if (tracksRef.current.some((track) => track.id === returnId)) {
           const returned = await crossfadeTo(returnId);
           if (!returned) await playTrack(returnId, { fadeIn: true });
           return;
