@@ -1,7 +1,7 @@
 @import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Manrope:wght@400;500;600;700;800&display=swap');
-:root{--ink:#17251f;--muted:#68756e;--green:#1c4a3b;--green-2:#285c49;--lime:#d9f36a;--line:#e6ebe6;--paper:#fff;--wash:#fff;--soft-green:#f1f6ed;--orange:#f2a17c;--shadow:0 10px 28px rgba(23,53,37,.045)}
-*{box-sizing:border-box}html{scroll-behavior:smooth;scroll-padding-top:110px;overscroll-behavior-y:none}body{margin:0;min-height:100vh;overscroll-behavior-y:none;background:#fff;color:var(--ink);font:14px 'DM Sans',sans-serif}button,input,select{font:inherit}button{cursor:pointer}button:disabled{cursor:not-allowed;opacity:.48}button:focus-visible,input:focus-visible,select:focus-visible,a:focus-visible{outline:3px solid rgba(120,165,75,.38);outline-offset:2px}a{color:inherit;text-decoration:none}
-.app-frame{min-height:100vh;background:#fff}.topbar{height:76px;padding:0 max(5.5vw,24px);background:rgba(255,255,255,.97);border-bottom:1px solid #eef0ec;display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:30;backdrop-filter:blur(14px)}
+:root{color-scheme:dark;--ink:#e8edef;--muted:#b6c4c8;--green:#7eb899;--green-2:#9dceb2;--lime:#d3e89f;--line:#344148;--paper:#1b2327;--wash:#111619;--soft-green:#263238;--orange:#e2b99f;--shadow:0 12px 30px rgba(0,0,0,.24)}
+*{box-sizing:border-box}html{scroll-behavior:smooth;scroll-padding-top:110px;overscroll-behavior-y:none}body{margin:0;min-height:100vh;overscroll-behavior-y:none;background:#111619;color:#e8edef;font:14px 'DM Sans',sans-serif}button,input,select{font:inherit}button{cursor:pointer}button:disabled{cursor:not-allowed;opacity:.48}button:focus-visible,input:focus-visible,select:focus-visible,a:focus-visible{outline:3px solid rgba(120,165,75,.38);outline-offset:2px}a{color:inherit;text-decoration:none}
+.app-frame{min-height:100vh;background:#111619;color:#e8edef;color-scheme:dark}.topbar{height:76px;padding:0 max(5.5vw,24px);background:rgba(255,255,255,.97);border-bottom:1px solid #eef0ec;display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:30;backdrop-filter:blur(14px)}
 .brand{display:inline-flex;align-items:center;gap:10px;min-width:0}.brand-mark{width:38px;height:38px;border-radius:12px;background:var(--lime);color:var(--green);display:grid;place-items:center}.brand-name{font:800 20px/1 Manrope,sans-serif;letter-spacing:-.8px;color:var(--green)}.brand-name>span{color:#6a9a36}.brand-name small{display:block;margin-top:5px;color:#7d8981;font:500 9px/1.2 'DM Sans',sans-serif;letter-spacing:.55px}
 .topbar-center{color:#7b887f;display:flex;align-items:center;gap:9px;font-size:9px;letter-spacing:1.2px;font-weight:800}.status-dot{width:7px;height:7px;border-radius:50%;background:#8dbd4b;box-shadow:0 0 0 4px #edf5e7}.topbar-divider{width:1px;height:14px;background:#e1e7e0;margin:0 3px}.topbar-actions{display:flex;align-items:center;gap:14px;min-width:0;justify-content:flex-end}
 .button{display:inline-flex;align-items:center;justify-content:center;gap:8px;border-radius:9px;padding:11px 16px;border:1px solid transparent;font-size:12px;font-weight:700;transition:transform .15s,background .15s,border-color .15s;white-space:nowrap}.button:hover:not(:disabled){transform:translateY(-1px)}.button-primary{background:var(--green);color:#fff;box-shadow:none}.button-primary:hover:not(:disabled){background:#285c49}.button-outline{background:#fff;color:var(--green);border-color:#e1e8df}.button-outline:hover:not(:disabled){border-color:#b8cbb6;background:#fbfdf9}.avatar-button{width:35px;height:35px;border-radius:50%;border:1px solid #e4ebdd;color:var(--green);background:#f0f5e8;font-size:10px;font-weight:800}
@@ -497,13 +497,7 @@
 @media(prefers-reduced-motion:reduce){.cue-list-item,.cue-jump-button{transition:none}}
 
 
-/* Persistent theme control */
-.theme-toggle{position:absolute;top:16px;right:18px;z-index:5;min-height:34px;display:inline-flex;align-items:center;gap:7px;padding:0 11px;border:1px solid #e3e9e0;border-radius:8px;background:#fff;color:#526657;font-size:10px;font-weight:700;transition:background .16s,border-color .16s,color .16s}
-.theme-toggle:hover{background:#f3f7ef;border-color:#cbdac5}
-.player-card{position:relative}
-@media(max-width:520px){.theme-toggle{top:13px;right:13px;padding:0 9px}.theme-toggle span{display:none}.console-logo{padding-right:42px}}
-
-/* Dark theme: neutral graphite with a restrained sea-glass accent. */
+/* Permanent dark theme: neutral graphite with a restrained sea-glass accent. */
 .app-frame[data-theme="dark"]{
   --ink:#e8edef;--muted:#a3afb4;--green:#9fc9b4;--green-2:#b8d8c9;--lime:#d4e6b5;
   --line:#344148;--paper:#1b2327;--wash:#111619;--soft-green:#263238;
@@ -514,7 +508,7 @@
 .app-frame[data-theme="dark"] .player-card-top,.app-frame[data-theme="dark"] .player-bottom-tools,.app-frame[data-theme="dark"] .cue-editor,.app-frame[data-theme="dark"] .library-section,.app-frame[data-theme="dark"] .track-table td{border-color:#303c42}
 .app-frame[data-theme="dark"] .page-heading h1,.app-frame[data-theme="dark"] .section-heading-row h2,.app-frame[data-theme="dark"] .library-header h2,.app-frame[data-theme="dark"] .track-info h2,.app-frame[data-theme="dark"] .card-heading h3,.app-frame[data-theme="dark"] .tempo-display strong,.app-frame[data-theme="dark"] .cue-pad-info strong,.app-frame[data-theme="dark"] .track-title-button strong,.app-frame[data-theme="dark"] .sequence-item-copy strong,.app-frame[data-theme="dark"] .cue-editor-heading h4,.app-frame[data-theme="dark"] .library-dialog h2{color:#e8edef}
 .app-frame[data-theme="dark"] .page-heading p,.app-frame[data-theme="dark"] .track-info p,.app-frame[data-theme="dark"] .section-heading-row p,.app-frame[data-theme="dark"] .track-table td,.app-frame[data-theme="dark"] .track-title-button span,.app-frame[data-theme="dark"] .cue-pad-info span,.app-frame[data-theme="dark"] .sequence-item-copy small,.app-frame[data-theme="dark"] .library-dialog p{color:#a3afb4}
-.app-frame[data-theme="dark"] .button-outline,.app-frame[data-theme="dark"] .metronome-button,.app-frame[data-theme="dark"] .speed-control select,.app-frame[data-theme="dark"] .search-box,.app-frame[data-theme="dark"] .cue-key,.app-frame[data-theme="dark"] .theme-toggle{background:#252f34;border-color:#3b494f;color:#dce6e8}
+.app-frame[data-theme="dark"] .button-outline,.app-frame[data-theme="dark"] .metronome-button,.app-frame[data-theme="dark"] .speed-control select,.app-frame[data-theme="dark"] .search-box,.app-frame[data-theme="dark"] .cue-key{background:#252f34;border-color:#3b494f;color:#dce6e8}
 .app-frame[data-theme="dark"] .nav-item:hover,.app-frame[data-theme="dark"] .subtle-icon-button:hover,.app-frame[data-theme="dark"] .transport-controls button:hover:not(:disabled),.app-frame[data-theme="dark"] .cue-pad:hover{background:#2a373c;color:#c5e0d4}
 .app-frame[data-theme="dark"] .nav-active,.app-frame[data-theme="dark"] .sequence-item-playing,.app-frame[data-theme="dark"] .track-row-active,.app-frame[data-theme="dark"] .cue-list-item-active{background:#26383a;border-color:#49615b}
 .app-frame[data-theme="dark"] .nav-item,.app-frame[data-theme="dark"] .transport-controls button,.app-frame[data-theme="dark"] .transport-button,.app-frame[data-theme="dark"] .subtle-icon-button,.app-frame[data-theme="dark"] .volume-control,.app-frame[data-theme="dark"] .speed-control{color:#aebbc0}
@@ -538,7 +532,6 @@
 .app-frame[data-theme="dark"] .timing-stepper>input,.app-frame[data-theme="dark"] .player-console .timing-stepper>input{color:#e8edef}
 .app-frame[data-theme="dark"] .timing-stepper-arrows button{background:#303c41;color:#b8c8c5}
 .app-frame[data-theme="dark"] input,.app-frame[data-theme="dark"] select,.app-frame[data-theme="dark"] textarea{color-scheme:dark}
-.app-frame[data-theme="dark"] .theme-toggle:hover{background:#303c41;border-color:#586b70}
 @media(prefers-reduced-motion:reduce){.loading-skeleton,.loading-skeleton-grid i{animation:none}}
 
 /* A restrained ambient sheen keeps the surfaces from feeling static. */
@@ -564,77 +557,6 @@
   .player-card,.control-card,.queue-panel,.fade-strip,.advanced-control-content{animation:none;background-position:center}
 }
 
-
-/* Light mode: soft glass cards with a slow, quiet reflected highlight. */
-.app-frame:not([data-theme="dark"]) .player-card,
-.app-frame:not([data-theme="dark"]) .control-card,
-.app-frame:not([data-theme="dark"]) .queue-panel,
-.app-frame:not([data-theme="dark"]) .fade-strip,
-.app-frame:not([data-theme="dark"]) .advanced-control-content{
-  background-color:rgba(255,255,255,.78);
-  border-color:rgba(222,231,220,.88);
-  box-shadow:
-    0 2px 5px rgba(38,65,46,.025),
-    0 12px 30px rgba(38,65,46,.055),
-    inset 0 1px 0 rgba(255,255,255,.94);
-  backdrop-filter:blur(14px) saturate(1.12);
-  -webkit-backdrop-filter:blur(14px) saturate(1.12);
-}
-.app-frame:not([data-theme="dark"]) .player-card{
-  background-color:rgba(255,255,255,.82);
-  box-shadow:
-    0 3px 8px rgba(38,65,46,.03),
-    0 18px 42px rgba(38,65,46,.065),
-    inset 0 1px 0 rgba(255,255,255,.98);
-}
-.app-frame:not([data-theme="dark"]) .control-card,
-.app-frame:not([data-theme="dark"]) .queue-panel,
-.app-frame:not([data-theme="dark"]) .fade-strip,
-.app-frame:not([data-theme="dark"]) .advanced-control-content{
-  background-image:
-    linear-gradient(112deg,transparent 34%,rgba(255,255,255,.62) 49%,transparent 64%);
-}
-@media(prefers-reduced-motion:reduce){
-  .app-frame:not([data-theme="dark"]) .player-card,
-  .app-frame:not([data-theme="dark"]) .control-card,
-  .app-frame:not([data-theme="dark"]) .queue-panel,
-  .app-frame:not([data-theme="dark"]) .fade-strip,
-  .app-frame:not([data-theme="dark"]) .advanced-control-content{
-    backdrop-filter:none;
-    -webkit-backdrop-filter:none;
-  }
-}
-
-
-/* Separate the page canvas from the glass cards so the surfaces read clearly. */
-.app-frame:not([data-theme="dark"]){
-  background:#f3f6f2;
-}
-.app-frame:not([data-theme="dark"]) .main-content{
-  background:transparent;
-}
-.app-frame:not([data-theme="dark"]) .library-section{
-  background:transparent;
-}
-.app-frame:not([data-theme="dark"]) .player-card,
-.app-frame:not([data-theme="dark"]) .control-card,
-.app-frame:not([data-theme="dark"]) .queue-panel,
-.app-frame:not([data-theme="dark"]) .fade-strip,
-.app-frame:not([data-theme="dark"]) .advanced-control-content{
-  background-color:rgba(255,255,255,.94);
-  border-color:#e2e9e1;
-  box-shadow:
-    0 1px 2px rgba(32,55,39,.025),
-    0 10px 26px rgba(32,55,39,.065),
-    inset 0 1px 0 rgba(255,255,255,.98);
-}
-.app-frame:not([data-theme="dark"]) .player-card{
-  background-color:rgba(255,255,255,.97);
-  box-shadow:
-    0 2px 5px rgba(32,55,39,.03),
-    0 16px 34px rgba(32,55,39,.075),
-    inset 0 1px 0 #fff;
-}
 
 /* Dark-console contrast refinement */
 .app-frame[data-theme="dark"] {
@@ -794,286 +716,4 @@
 }
 .app-frame[data-theme="dark"] .console-logo-credit strong {
   color: #c7dfcf;
-}
-
-/* Light-mode charcoal shimmer */
-@keyframes cuepilot-light-shimmer {
-  from { background-position: 180% 0; }
-  to { background-position: -80% 0; }
-}
-@media (prefers-reduced-motion: no-preference) {
-  .app-frame:not([data-theme="dark"]) .player-card,
-  .app-frame:not([data-theme="dark"]) .control-card,
-  .app-frame:not([data-theme="dark"]) .queue-panel,
-  .app-frame:not([data-theme="dark"]) .fade-strip,
-  .app-frame:not([data-theme="dark"]) .advanced-control-content {
-    background-image: linear-gradient(
-      112deg,
-      transparent 34%,
-      rgba(0, 0, 0, .018) 43%,
-      rgba(0, 0, 0, .065) 50%,
-      rgba(0, 0, 0, .018) 57%,
-      transparent 66%
-    );
-    background-size: 240% 100%;
-    background-repeat: no-repeat;
-    animation: cuepilot-light-shimmer 9s ease-in-out infinite;
-  }
-}
-
-/* Light-mode contrast refinement */
-.app-frame:not([data-theme="dark"]) {
-  --ink: #17251f;
-  --muted: #59675e;
-  --green: #244d38;
-  --green-2: #315f43;
-}
-.app-frame:not([data-theme="dark"]) .eyebrow,
-.app-frame:not([data-theme="dark"]) .section-kicker,
-.app-frame:not([data-theme="dark"]) .card-kicker,
-.app-frame:not([data-theme="dark"]) .muted-kicker {
-  color: #596b5d;
-}
-.app-frame:not([data-theme="dark"]) .page-heading p,
-.app-frame:not([data-theme="dark"]) .section-heading-row p,
-.app-frame:not([data-theme="dark"]) .track-info p,
-.app-frame:not([data-theme="dark"]) .track-title-button span,
-.app-frame:not([data-theme="dark"]) .sequence-item-copy small,
-.app-frame:not([data-theme="dark"]) .cue-pad-info span,
-.app-frame:not([data-theme="dark"]) .footer,
-.app-frame:not([data-theme="dark"]) .library-footnote,
-.app-frame:not([data-theme="dark"]) .time-labels {
-  color: #59675e;
-}
-.app-frame:not([data-theme="dark"]) .card-heading h3,
-.app-frame:not([data-theme="dark"]) .track-info h2,
-.app-frame:not([data-theme="dark"]) .tempo-display strong,
-.app-frame:not([data-theme="dark"]) .cue-pad-info strong,
-.app-frame:not([data-theme="dark"]) .track-title-button strong,
-.app-frame:not([data-theme="dark"]) .sequence-item-copy strong,
-.app-frame:not([data-theme="dark"]) .section-heading-row h2,
-.app-frame:not([data-theme="dark"]) .library-header h2 {
-  color: #1b3023;
-}
-.app-frame:not([data-theme="dark"]) .player-card,
-.app-frame:not([data-theme="dark"]) .control-card,
-.app-frame:not([data-theme="dark"]) .queue-panel,
-.app-frame:not([data-theme="dark"]) .fade-strip,
-.app-frame:not([data-theme="dark"]) .advanced-control-content {
-  border-color: #d5dfd5;
-}
-.app-frame:not([data-theme="dark"]) .sequence-item,
-.app-frame:not([data-theme="dark"]) .cue-pad,
-.app-frame:not([data-theme="dark"]) .cue-list-item,
-.app-frame:not([data-theme="dark"]) .track-table-wrap {
-  border-color: #d6e0d5;
-}
-.app-frame:not([data-theme="dark"]) .sequence-item-status,
-.app-frame:not([data-theme="dark"]) .sequence-item-status-upcoming,
-.app-frame:not([data-theme="dark"]) .sequence-item-status-paused,
-.app-frame:not([data-theme="dark"]) .sequence-item-status-ready {
-  background: #e8eee6;
-  color: #526454;
-}
-.app-frame:not([data-theme="dark"]) .sequence-item-done .sequence-item-copy strong,
-.app-frame:not([data-theme="dark"]) .sequence-item-done .sequence-item-copy small {
-  color: #68766b;
-}
-.app-frame:not([data-theme="dark"]) .queue-drag-handle,
-.app-frame:not([data-theme="dark"]) .queue-bumper-button,
-.app-frame:not([data-theme="dark"]) .subtle-icon-button,
-.app-frame:not([data-theme="dark"]) .transport-controls button,
-.app-frame:not([data-theme="dark"]) .transport-button {
-  color: #647468;
-}
-.app-frame:not([data-theme="dark"]) .player-console .timing-stepper-unit,
-.app-frame:not([data-theme="dark"]) .player-console .speed-control,
-.app-frame:not([data-theme="dark"]) .player-console .volume-control {
-  color: #596b5d;
-}
-
-/* Darker light-mode borders */
-.app-frame:not([data-theme="dark"]) {
-  --border: #b8c7b9;
-}
-.app-frame:not([data-theme="dark"]) .player-card,
-.app-frame:not([data-theme="dark"]) .control-card,
-.app-frame:not([data-theme="dark"]) .queue-panel,
-.app-frame:not([data-theme="dark"]) .fade-strip,
-.app-frame:not([data-theme="dark"]) .advanced-control-content,
-.app-frame:not([data-theme="dark"]) .sequence-item,
-.app-frame:not([data-theme="dark"]) .cue-pad,
-.app-frame:not([data-theme="dark"]) .cue-list-item,
-.app-frame:not([data-theme="dark"]) .track-table-wrap {
-  border-color: #b8c7b9;
-}
-
-
-
-/* Light-mode icon and typography contrast */
-.app-frame:not([data-theme="dark"]) {
-  --ink: #14251b;
-  --muted: #46564b;
-}
-.app-frame:not([data-theme="dark"]) .page-heading h1,
-.app-frame:not([data-theme="dark"]) .page-heading h1 em,
-.app-frame:not([data-theme="dark"]) .section-heading-row h2,
-.app-frame:not([data-theme="dark"]) .library-header h2,
-.app-frame:not([data-theme="dark"]) .card-heading h3,
-.app-frame:not([data-theme="dark"]) .track-info h2,
-.app-frame:not([data-theme="dark"]) .tempo-display strong,
-.app-frame:not([data-theme="dark"]) .cue-pad-info strong,
-.app-frame:not([data-theme="dark"]) .track-title-button strong,
-.app-frame:not([data-theme="dark"]) .sequence-item-copy strong,
-.app-frame:not([data-theme="dark"]) .queue-panel-heading h3,
-.app-frame:not([data-theme="dark"]) .fade-strip-heading h3 {
-  color: #14251b;
-}
-.app-frame:not([data-theme="dark"]) .page-heading p,
-.app-frame:not([data-theme="dark"]) .section-heading-row p,
-.app-frame:not([data-theme="dark"]) .track-info p,
-.app-frame:not([data-theme="dark"]) .track-title-button span,
-.app-frame:not([data-theme="dark"]) .sequence-item-copy small,
-.app-frame:not([data-theme="dark"]) .cue-pad-info span,
-.app-frame:not([data-theme="dark"]) .footer,
-.app-frame:not([data-theme="dark"]) .library-footnote,
-.app-frame:not([data-theme="dark"]) .time-labels,
-.app-frame:not([data-theme="dark"]) .card-kicker,
-.app-frame:not([data-theme="dark"]) .section-kicker,
-.app-frame:not([data-theme="dark"]) .eyebrow,
-.app-frame:not([data-theme="dark"]) .muted-kicker,
-.app-frame:not([data-theme="dark"]) .range-heading label,
-.app-frame:not([data-theme="dark"]) .range-heading strong,
-.app-frame:not([data-theme="dark"]) .queue-label,
-.app-frame:not([data-theme="dark"]) .stop-label {
-  color: #46564b;
-}
-.app-frame:not([data-theme="dark"]) svg,
-.app-frame:not([data-theme="dark"]) .queue-drag-handle,
-.app-frame:not([data-theme="dark"]) .queue-bumper-button,
-.app-frame:not([data-theme="dark"]) .subtle-icon-button,
-.app-frame:not([data-theme="dark"]) .transport-controls button,
-.app-frame:not([data-theme="dark"]) .transport-button,
-.app-frame:not([data-theme="dark"]) .volume-control,
-.app-frame:not([data-theme="dark"]) .speed-control,
-.app-frame:not([data-theme="dark"]) .row-play {
-  color: #405347;
-}
-.app-frame:not([data-theme="dark"]) .nav-item {
-  color: #405347;
-}
-.app-frame:not([data-theme="dark"]) .nav-active,
-.app-frame:not([data-theme="dark"]) .nav-active svg {
-  color: #244d38;
-}
-.app-frame:not([data-theme="dark"]) .subtle-icon-button:hover,
-.app-frame:not([data-theme="dark"]) .transport-controls button:hover:not(:disabled),
-.app-frame:not([data-theme="dark"]) .row-play:hover,
-.app-frame:not([data-theme="dark"]) .row-play-active {
-  color: #244d38;
-}
-
-
-/* Stronger light-mode palette for active and available UI; disabled controls stay subdued. */
-.app-frame:not([data-theme="dark"]) {
-  --green: #174b32;
-  --green-2: #23613f;
-  --lime: #c8e85a;
-  --muted: #3f5145;
-}
-.app-frame:not([data-theme="dark"]) .button-primary,
-.app-frame:not([data-theme="dark"]) .play-button,
-.app-frame:not([data-theme="dark"]) .metronome-on {
-  background-color: #174b32;
-  color: #fff;
-}
-.app-frame:not([data-theme="dark"]) .button-primary:hover:not(:disabled),
-.app-frame:not([data-theme="dark"]) .play-button:hover:not(:disabled) {
-  background-color: #23613f;
-}
-.app-frame:not([data-theme="dark"]) .button-outline,
-.app-frame:not([data-theme="dark"]) .metronome-button,
-.app-frame:not([data-theme="dark"]) .theme-toggle,
-.app-frame:not([data-theme="dark"]) .search-box,
-.app-frame:not([data-theme="dark"]) .cue-key {
-  border-color: #9caf9b;
-  color: #263e2e;
-}
-.app-frame:not([data-theme="dark"]) .nav-item,
-.app-frame:not([data-theme="dark"]) .transport-controls button,
-.app-frame:not([data-theme="dark"]) .transport-button,
-.app-frame:not([data-theme="dark"]) .subtle-icon-button,
-.app-frame:not([data-theme="dark"]) .queue-drag-handle,
-.app-frame:not([data-theme="dark"]) .queue-bumper-button,
-.app-frame:not([data-theme="dark"]) .row-play {
-  color: #405b48;
-}
-.app-frame:not([data-theme="dark"]) .nav-active {
-  background: #dcebd8;
-  color: #174b32;
-}
-.app-frame:not([data-theme="dark"]) .nav-active svg {
-  color: #23613f;
-}
-.app-frame:not([data-theme="dark"]) .status-dot,
-.app-frame:not([data-theme="dark"]) .live-pulse {
-  background: #548d2d;
-  box-shadow: 0 0 0 4px #e3efd9;
-}
-.app-frame:not([data-theme="dark"]) .progress-fill,
-.app-frame:not([data-theme="dark"]) .volume-fill,
-.app-frame:not([data-theme="dark"]) .fade-control-content input,
-.app-frame:not([data-theme="dark"]) .tempo-slider {
-  accent-color: #477b2d;
-}
-.app-frame:not([data-theme="dark"]) .progress-fill,
-.app-frame:not([data-theme="dark"]) .volume-fill {
-  background: #477b2d;
-}
-.app-frame:not([data-theme="dark"]) .track-tags span,
-.app-frame:not([data-theme="dark"]) .quality-chip,
-.app-frame:not([data-theme="dark"]) .library-count,
-.app-frame:not([data-theme="dark"]) .cue-trigger,
-.app-frame:not([data-theme="dark"]) .tap-button,
-.app-frame:not([data-theme="dark"]) .heading-icon,
-.app-frame:not([data-theme="dark"]) .fade-in-icon {
-  background: #e0ecd8;
-  color: #315b2b;
-}
-.app-frame:not([data-theme="dark"]) .cue-assigned {
-  background: #f2f8ed;
-  border-color: #9caf91;
-}
-.app-frame:not([data-theme="dark"]) .cue-assigned .cue-state {
-  color: #386a2c;
-}
-.app-frame:not([data-theme="dark"]) .sequence-item-status-playing {
-  background: #d9ebce;
-  border-color: #91b47d;
-  color: #285a28;
-}
-.app-frame:not([data-theme="dark"]) .sequence-item-status-done {
-  color: #526454;
-}
-.app-frame:not([data-theme="dark"]) .fade-out-icon {
-  background: #f8e4d9;
-  color: #99502f;
-}
-.app-frame:not([data-theme="dark"]) .crossfade-icon {
-  background: #dcebed;
-  color: #3d6971;
-}
-.app-frame:not([data-theme="dark"]) button:disabled,
-.app-frame:not([data-theme="dark"]) button[aria-disabled="true"],
-.app-frame:not([data-theme="dark"]) [data-disabled="true"] {
-  opacity: .42;
-}
-.app-frame:not([data-theme="dark"]) button:disabled,
-.app-frame:not([data-theme="dark"]) button:disabled svg,
-.app-frame:not([data-theme="dark"]) button[aria-disabled="true"],
-.app-frame:not([data-theme="dark"]) button[aria-disabled="true"] svg {
-  color: #89948c;
-}
-.app-frame:not([data-theme="dark"]) button:disabled {
-  filter: saturate(.45);
 }
