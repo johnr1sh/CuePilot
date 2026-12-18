@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import {
   getNextQueueTarget,
+  getNextProgramQueueTarget,
   normalizeQueueOrder,
   reorderQueueForSelection,
 } from '../src/lib/queue-logic.mjs';
@@ -76,4 +77,34 @@ test('resolves sequential playback and repeat-library wrapping', () => {
 
 test('ignores malformed persisted queue data', () => {
   assert.deepEqual(normalizeQueueOrder({ not: 'an array' }, ['a', 'b']), ['a', 'b']);
+});
+
+
+test('skips the reusable bumper when advancing through program tracks', () => {
+  assert.deepEqual(getNextProgramQueueTarget(['a', 'bumper', 'b', 'c'], 'a', 'bumper', false), {
+    trackId: 'b',
+    wraps: false,
+  });
+  assert.deepEqual(getNextProgramQueueTarget(['a', 'bumper', 'b', 'c'], 'b', 'bumper', false), {
+    trackId: 'c',
+    wraps: false,
+  });
+});
+
+test('wraps program playback without treating the bumper as a program item', () => {
+  assert.deepEqual(getNextProgramQueueTarget(['a', 'bumper', 'b'], 'b', 'bumper', true), {
+    trackId: 'a',
+    wraps: true,
+  });
+  assert.deepEqual(getNextProgramQueueTarget(['a', 'bumper'], 'a', 'bumper', true), {
+    trackId: 'a',
+    wraps: true,
+  });
+});
+
+test('does not play a bumper as a program track when it is the only queue item', () => {
+  assert.deepEqual(getNextProgramQueueTarget(['bumper'], '', 'bumper', false), {
+    trackId: null,
+    wraps: false,
+  });
 });
