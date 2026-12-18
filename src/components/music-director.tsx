@@ -1560,17 +1560,7 @@ export default function MusicDirector() {
   const progress = duration > 0 ? clamp((currentTime / duration) * 100, 0, 100) : 0;
 
   return (
-    <div className={`app-frame ${libraryHydrated ? '' : 'is-loading'}`} data-theme={theme}>
-      {!libraryHydrated && (
-        <div className="cuepilot-loading" role="status" aria-label="Loading CuePilot">
-          <div className="loading-brand"><AudioWaveform size={26} /><strong>cuepilot<span>.</span></strong></div>
-          <div className="loading-caption">PREPARING YOUR MUSIC CONSOLE</div>
-          <div className="loading-skeleton loading-skeleton-wide" />
-          <div className="loading-skeleton loading-skeleton-medium" />
-          <div className="loading-skeleton-grid"><i /><i /><i /></div>
-          <span className="loading-footnote">Restoring your local library…</span>
-        </div>
-      )}
+    <div className="app-frame" data-theme={theme}>
       <main className="main-content console-content" id="console">
           <section className="player-layout" aria-label="Music player and queue">
             <div className="player-column">
