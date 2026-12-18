@@ -497,19 +497,7 @@
 @media(prefers-reduced-motion:reduce){.cue-list-item,.cue-jump-button{transition:none}}
 
 
-/* CuePilot loading shimmer */
-.cuepilot-loading{position:fixed;inset:0;z-index:1000;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:15px;padding:28px;background:#f8faf6}
-.loading-brand{display:flex;align-items:center;gap:9px;color:#1c4a3b}
-.loading-brand strong{font:800 25px/1 Manrope,sans-serif;letter-spacing:-1px}
-.loading-brand strong span{color:#82a94c}
-.loading-caption{margin:2px 0 15px;color:#839087;font-size:9px;font-weight:800;letter-spacing:1.8px}
-.loading-skeleton{height:13px;max-width:340px;width:min(72vw,340px);border-radius:8px;background:linear-gradient(100deg,#e9eee6 20%,#f8fbf5 38%,#e9eee6 56%);background-size:220% 100%;animation:cuepilot-shimmer 1.35s ease-in-out infinite}
-.loading-skeleton-medium{width:min(48vw,210px)}
-.loading-skeleton-grid{display:grid;grid-template-columns:repeat(3,minmax(65px,100px));gap:9px;margin-top:12px}
-.loading-skeleton-grid i{height:65px;border-radius:10px;background:linear-gradient(100deg,#e9eee6 20%,#f8fbf5 38%,#e9eee6 56%);background-size:220% 100%;animation:cuepilot-shimmer 1.35s ease-in-out infinite}
-.loading-skeleton-grid i:nth-child(2){animation-delay:.15s}.loading-skeleton-grid i:nth-child(3){animation-delay:.3s}
-.loading-footnote{margin-top:8px;color:#89958b;font-size:10px}
-@keyframes cuepilot-shimmer{to{background-position-x:-220%}}
+/* Persistent theme control */
 .theme-toggle{position:absolute;top:16px;right:18px;z-index:5;min-height:34px;display:inline-flex;align-items:center;gap:7px;padding:0 11px;border:1px solid #e3e9e0;border-radius:8px;background:#fff;color:#526657;font-size:10px;font-weight:700;transition:background .16s,border-color .16s,color .16s}
 .theme-toggle:hover{background:#f3f7ef;border-color:#cbdac5}
 .player-card{position:relative}
@@ -545,3 +533,27 @@
 .app-frame[data-theme="dark"] input,.app-frame[data-theme="dark"] select,.app-frame[data-theme="dark"] textarea{color-scheme:dark}
 .app-frame[data-theme="dark"] .theme-toggle:hover{background:#2b3c30;border-color:#536d50}
 @media(prefers-reduced-motion:reduce){.loading-skeleton,.loading-skeleton-grid i{animation:none}}
+
+
+/* A restrained ambient sheen keeps the surfaces from feeling static. */
+.player-card,.control-card,.queue-panel,.fade-strip,.advanced-control-content{
+  background-image:linear-gradient(112deg,transparent 34%,rgba(255,255,255,.34) 49%,transparent 64%);
+  background-size:240% 100%;
+  background-position:-145% 0;
+  background-repeat:no-repeat;
+  animation:cuepilot-card-sheen 11s ease-in-out infinite;
+}
+.app-frame[data-theme="dark"] .player-card,
+.app-frame[data-theme="dark"] .control-card,
+.app-frame[data-theme="dark"] .queue-panel,
+.app-frame[data-theme="dark"] .fade-strip,
+.app-frame[data-theme="dark"] .advanced-control-content{
+  background-image:linear-gradient(112deg,transparent 34%,rgba(255,255,255,.055) 49%,transparent 64%);
+}
+@keyframes cuepilot-card-sheen{
+  0%,18%{background-position:-145% 0}
+  82%,100%{background-position:145% 0}
+}
+@media(prefers-reduced-motion:reduce){
+  .player-card,.control-card,.queue-panel,.fade-strip,.advanced-control-content{animation:none;background-position:center}
+}
