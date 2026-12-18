@@ -845,12 +845,14 @@ export default function MusicDirector() {
   );
 
   const playPrevious = useCallback(async () => {
+    const wasCueSeeking = cueSeekInProgressRef.current;
     cueSeekInProgressRef.current = false;
     playbackRequestRef.current += 1;
     const audio = audioRefs.current[activeDeckRef.current];
     if (audio && audio.currentTime > 3) {
       audio.currentTime = 0;
       setCurrentTime(0);
+      if (wasCueSeeking) setDeckGain(activeDeckRef.current, 1, fadeInSeconds);
       return;
     }
 
@@ -862,7 +864,7 @@ export default function MusicDirector() {
     if (previousId && tracksRef.current.some((track) => track.id === previousId)) {
       await playQueuedTrack(previousId);
     }
-  }, [playQueuedTrack, repeatLibrary]);
+  }, [fadeInSeconds, playQueuedTrack, repeatLibrary, setDeckGain]);
 
   const importAudioFiles = useCallback(
     (files: FileList | File[]) => {
@@ -1249,12 +1251,14 @@ export default function MusicDirector() {
   }, []);
 
   const seekTo = (value: number) => {
+    const wasCueSeeking = cueSeekInProgressRef.current;
     cueSeekInProgressRef.current = false;
     playbackRequestRef.current += 1;
     const audio = audioRefs.current[activeDeckRef.current];
     if (!audio || !Number.isFinite(audio.duration)) return;
     audio.currentTime = value;
     setCurrentTime(value);
+    if (wasCueSeeking) setDeckGain(activeDeckRef.current, 1, fadeInSeconds);
   };
 
   const handleAudioPlay = (deck: number) => {
