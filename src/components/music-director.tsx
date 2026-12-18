@@ -241,6 +241,84 @@ export default function MusicDirector() {
   }, [theme, themeHydrated]);
 
   useEffect(() => {
+    type ScreenWakeLockSentinel = {
+      released: boolean;
+      release: () => Promise<void>;
+      addEventListener: (type: 'release', listener: () => void, options?: AddEventListenerOptions | boolean) => void;
+    };
+    type NavigatorWithWakeLock = Navigator & {
+      wakeLock?: {
+        request: (type: 'screen') => Promise<ScreenWakeLockSentinel>;
+      };
+    };
+
+    const wakeLockApi = (navigator as NavigatorWithWakeLock).wakeLock;
+    if (!wakeLockApi) return;
+
+    let wakeLock: ScreenWakeLockSentinel | null = null;
+    let requestInFlight = false;
+    let visibleAgainDuringRequest = false;
+    let disposed = false;
+
+    const requestWakeLock = async () => {
+      if (disposed || document.visibilityState !== 'visible') return;
+      if (requestInFlight) {
+        visibleAgainDuringRequest = true;
+        return;
+      }
+      if (wakeLock && !wakeLock.released) return;
+
+      requestInFlight = true;
+      visibleAgainDuringRequest = false;
+
+      try {
+        const sentinel = await wakeLockApi.request('screen');
+
+        if (disposed || document.visibilityState !== 'visible') {
+          void sentinel.release().catch(() => undefined);
+          return;
+        }
+
+        wakeLock = sentinel;
+        sentinel.addEventListener('release', () => {
+          if (wakeLock === sentinel) wakeLock = null;
+          if (!disposed && document.visibilityState === 'visible') {
+            void requestWakeLock();
+          }
+        }, { once: true });
+      } catch {
+        // Unsupported policies, low battery, and power-saving modes can deny a lock.
+        // Retry on the next transition back to a visible document.
+      } finally {
+        requestInFlight = false;
+        if (!disposed && visibleAgainDuringRequest && document.visibilityState === 'visible') {
+          visibleAgainDuringRequest = false;
+          void requestWakeLock();
+        }
+      }
+    };
+
+    const handleVisibilityChange = () => {
+      if (document.visibilityState === 'visible') {
+        void requestWakeLock();
+      }
+    };
+
+    document.addEventListener('visibilitychange', handleVisibilityChange);
+    void requestWakeLock();
+
+    return () => {
+      disposed = true;
+      document.removeEventListener('visibilitychange', handleVisibilityChange);
+      const activeLock = wakeLock;
+      wakeLock = null;
+      if (activeLock && !activeLock.released) {
+        void activeLock.release().catch(() => undefined);
+      }
+    };
+  }, []);
+
+  useEffect(() => {
     if (!shortcutsOpen) return;
     const handlePointerDown = (event: PointerEvent) => {
       if (event.target instanceof Node && !shortcutsMenuRef.current?.contains(event.target)) {
