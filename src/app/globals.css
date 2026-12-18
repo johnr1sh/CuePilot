@@ -796,3 +796,28 @@
   color: #c7dfcf;
 }
 
+/* Light-mode charcoal shimmer */
+@keyframes cuepilot-light-shimmer {
+  from { background-position: 180% 0; }
+  to { background-position: -80% 0; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .app-frame:not([data-theme="dark"]) .player-card,
+  .app-frame:not([data-theme="dark"]) .control-card,
+  .app-frame:not([data-theme="dark"]) .queue-panel,
+  .app-frame:not([data-theme="dark"]) .fade-strip,
+  .app-frame:not([data-theme="dark"]) .advanced-control-content {
+    background-image: linear-gradient(
+      112deg,
+      transparent 34%,
+      rgba(0, 0, 0, .018) 43%,
+      rgba(0, 0, 0, .065) 50%,
+      rgba(0, 0, 0, .018) 57%,
+      transparent 66%
+    );
+    background-size: 240% 100%;
+    background-repeat: no-repeat;
+    animation: cuepilot-light-shimmer 9s ease-in-out infinite;
+  }
+}
+
