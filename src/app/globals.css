@@ -635,3 +635,145 @@
     0 16px 34px rgba(32,55,39,.075),
     inset 0 1px 0 #fff;
 }
+
+/* Dark-console contrast refinement */
+.app-frame[data-theme="dark"] {
+  --green: #7eb899;
+  --green-2: #9dceb2;
+  --lime: #d3e89f;
+  --muted: #b6c4c8;
+}
+
+/* Keep supporting text readable without competing with primary labels. */
+.app-frame[data-theme="dark"] .console-logo-credit,
+.app-frame[data-theme="dark"] .player-console .time-labels,
+.app-frame[data-theme="dark"] .player-console .timing-label,
+.app-frame[data-theme="dark"] .player-console .timing-stepper-unit,
+.app-frame[data-theme="dark"] .player-console .speed-control,
+.app-frame[data-theme="dark"] .player-console .volume-control {
+  color: #bdc9cc;
+}
+.app-frame[data-theme="dark"] .console-logo-credit strong {
+  color: #d9e8df;
+}
+.app-frame[data-theme="dark"] .queue-panel-heading h3,
+.app-frame[data-theme="dark"] .fade-strip-heading h3 {
+  color: #e8edef;
+}
+.app-frame[data-theme="dark"] .queue-count {
+  border: 1px solid #496858;
+  background: #2b4539;
+  color: #d2e9be;
+}
+.app-frame[data-theme="dark"] .sequence-item-copy small {
+  color: #b8c6c9;
+}
+.app-frame[data-theme="dark"] .sequence-item-status-playing {
+  border-color: #55785e;
+  background: #365744;
+  color: #d7edc4;
+}
+.app-frame[data-theme="dark"] .sequence-item-status-done {
+  background: #293338;
+  color: #b4c0c2;
+}
+.app-frame[data-theme="dark"] .sequence-item-status-paused,
+.app-frame[data-theme="dark"] .sequence-item-status-ready {
+  background: #34434a;
+  color: #d0dcde;
+}
+.app-frame[data-theme="dark"] .sequence-item-status-upcoming {
+  background: #29383e;
+  color: #c2d0d2;
+}
+.app-frame[data-theme="dark"] .queue-panel-footer button {
+  color: #add5b9;
+}
+.app-frame[data-theme="dark"] .queue-panel-footer button:hover {
+  color: #d2e9be;
+}
+.app-frame[data-theme="dark"] .queue-drag-handle {
+  color: #91a3a7;
+}
+
+/* Dark action surfaces replace the light-mode white buttons. */
+.app-frame[data-theme="dark"] .fade-action {
+  border-color: #46565d;
+  background: #263238;
+  color: #d6e1e3;
+}
+.app-frame[data-theme="dark"] .fade-action strong {
+  color: #e5edef;
+}
+.app-frame[data-theme="dark"] .fade-action > svg {
+  color: #a8cdb8;
+}
+.app-frame[data-theme="dark"] .fade-action.fade-start:not(:disabled) {
+  border-color: #55745f;
+  background: #29483b;
+}
+.app-frame[data-theme="dark"] .fade-action.fade-start:not(:disabled) strong {
+  color: #e2f2df;
+}
+.app-frame[data-theme="dark"] .fade-action.fade-start:not(:disabled) > svg {
+  color: #c8e5aa;
+}
+.app-frame[data-theme="dark"] .fade-action:disabled {
+  opacity: 1;
+  border-color: #3e4a50;
+  background: #252f34;
+  color: #aebdc1;
+  cursor: not-allowed;
+}
+.app-frame[data-theme="dark"] .fade-action:disabled strong {
+  color: #b8c5c8;
+}
+.app-frame[data-theme="dark"] .fade-action:disabled > svg {
+  color: #92a3a7;
+}
+.app-frame[data-theme="dark"] .player-console .stop-button {
+  border-color: #704b46;
+  background: #432f2d;
+  color: #f0b7aa;
+}
+.app-frame[data-theme="dark"] .player-console .stop-button:hover:not(:disabled) {
+  border-color: #96645a;
+  background: #563936;
+  color: #ffd0c3;
+}
+.app-frame[data-theme="dark"] .player-console .shortcuts-trigger {
+  border-color: #46565d;
+  background: #263238;
+  color: #c8d7d9;
+}
+.app-frame[data-theme="dark"] .player-console .shortcuts-trigger:hover,
+.app-frame[data-theme="dark"] .player-console .shortcuts-trigger[aria-expanded="true"] {
+  border-color: #5b806b;
+  background: #2b4539;
+  color: #d6ebd9;
+}
+
+/* Slider rails should recede into the graphite surface, not turn near-white. */
+.app-frame[data-theme="dark"] .player-console .progress-slider::-webkit-slider-runnable-track,
+.app-frame[data-theme="dark"] .player-console .volume-slider::-webkit-slider-runnable-track {
+  background: linear-gradient(to right, #9abd73 0 var(--range-progress), #405057 var(--range-progress) 100%);
+}
+.app-frame[data-theme="dark"] .player-console .progress-slider::-moz-range-track,
+.app-frame[data-theme="dark"] .player-console .volume-slider::-moz-range-track {
+  background: #405057;
+}
+.app-frame[data-theme="dark"] .player-console .progress-slider::-moz-range-progress,
+.app-frame[data-theme="dark"] .player-console .volume-slider::-moz-range-progress {
+  background: #9abd73;
+}
+.app-frame[data-theme="dark"] .player-console .progress-slider::-webkit-slider-thumb,
+.app-frame[data-theme="dark"] .player-console .volume-slider::-webkit-slider-thumb {
+  border-color: #1b2327;
+  background: #b8d58b;
+}
+.app-frame[data-theme="dark"] .player-console .progress-slider::-moz-range-thumb,
+.app-frame[data-theme="dark"] .player-console .volume-slider::-moz-range-thumb {
+  border-color: #1b2327;
+  background: #b8d58b;
+}
+
