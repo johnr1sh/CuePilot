@@ -892,3 +892,19 @@
   color: #596b5d;
 }
 
+/* Darker light-mode borders */
+.app-frame:not([data-theme="dark"]) {
+  --border: #b8c7b9;
+}
+.app-frame:not([data-theme="dark"]) .player-card,
+.app-frame:not([data-theme="dark"]) .control-card,
+.app-frame:not([data-theme="dark"]) .queue-panel,
+.app-frame:not([data-theme="dark"]) .fade-strip,
+.app-frame:not([data-theme="dark"]) .advanced-control-content,
+.app-frame:not([data-theme="dark"]) .sequence-item,
+.app-frame:not([data-theme="dark"]) .cue-pad,
+.app-frame:not([data-theme="dark"]) .cue-list-item,
+.app-frame:not([data-theme="dark"]) .track-table-wrap {
+  border-color: #b8c7b9;
+}
+
