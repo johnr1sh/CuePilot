@@ -1311,6 +1311,7 @@ export default function MusicDirector() {
       // Space is a global transport shortcut, not native activation for the
       // currently focused sequence/library button. Capture it before buttons
       // can synthesize a click from the Space key press.
+      if (event.code === 'Space' && !isEditableTarget(event.target) && !event.altKey && !event.ctrlKey && !event.metaKey) {
         event.preventDefault();
         event.stopPropagation();
         if (!event.repeat) void togglePlay();
