@@ -23,3 +23,11 @@ export function getNextQueueTarget(
   currentTrackId: string,
   repeatLibrary: boolean,
 ): QueueTarget;
+
+
+export function getNextProgramQueueTarget(
+  queueOrder: readonly string[],
+  currentTrackId: string,
+  bumperTrackId: string | null,
+  repeatLibrary: boolean,
+): QueueTarget;
